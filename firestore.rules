@@ -1,0 +1,112 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function profilePath() {
+      return /databases/$(database)/documents/users/$(request.auth.uid);
+    }
+
+    function hasProfile() {
+      return signedIn() && exists(profilePath());
+    }
+
+    function isManager() {
+      return hasProfile() && get(profilePath()).data.role == 'manager';
+    }
+
+    function myOrgId() {
+      return get(profilePath()).data.orgId;
+    }
+
+    function isOrgManager() {
+      return hasProfile()
+        && get(profilePath()).data.role == 'org-manager'
+        && myOrgId() is string
+        && exists(/databases/$(database)/documents/organizations/$(myOrgId()));
+    }
+
+    function inMyOrg(data) {
+      return data.orgId == myOrgId();
+    }
+
+    function orgRole(data) {
+      return data.role in ['org-manager', 'user'];
+    }
+
+    function validUser(data) {
+      return (data.role == 'manager' && data.orgId == null)
+        || (orgRole(data) && data.orgId is string
+            && exists(/databases/$(database)/documents/organizations/$(data.orgId)));
+    }
+
+    function canRestore(uid) {
+      let path = /databases/$(database)/documents/removedUsers/$(uid);
+      return !exists(path) || (inMyOrg(get(path).data) && orgRole(get(path).data));
+    }
+
+    // Marks that the app has been set up. Created once, together with the first manager.
+    match /config/app {
+      allow get: if true;
+      allow create: if signedIn()
+        && !exists(/databases/$(database)/documents/config/app)
+        && request.resource.data.ownerUid == request.auth.uid;
+    }
+
+    match /users/{uid} {
+      allow get: if signedIn() && (request.auth.uid == uid || isManager()
+        || (isOrgManager() && inMyOrg(resource.data)));
+      allow list: if isManager() || (isOrgManager() && inMyOrg(resource.data));
+      // First run: the account that creates config/app in the same batch becomes the manager.
+      allow create: if (isManager() && validUser(request.resource.data))
+        || (isOrgManager() && inMyOrg(request.resource.data)
+            && orgRole(request.resource.data) && canRestore(uid))
+        || (signedIn()
+            && request.auth.uid == uid
+            && request.resource.data.role == 'manager'
+            && !exists(/databases/$(database)/documents/config/app)
+            && getAfter(/databases/$(database)/documents/config/app).data.ownerUid == uid);
+      allow update: if validUser(request.resource.data)
+        && (isManager()
+            || (isOrgManager() && inMyOrg(resource.data) && orgRole(resource.data)
+                && inMyOrg(request.resource.data) && orgRole(request.resource.data)
+                && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'role'])
+                && (request.auth.uid != uid || request.resource.data.role == resource.data.role)));
+      allow delete: if request.auth.uid != uid
+        && (isManager() || (isOrgManager() && inMyOrg(resource.data) && orgRole(resource.data)
+            && existsAfter(/databases/$(database)/documents/removedUsers/$(uid))
+            && getAfter(/databases/$(database)/documents/removedUsers/$(uid)).data == resource.data));
+    }
+
+    // Archived profiles do not grant access; organization managers can only restore their own users.
+    match /removedUsers/{uid} {
+      allow read: if isManager() || (isOrgManager() && inMyOrg(resource.data));
+      allow create: if isManager() || (isOrgManager() && request.auth.uid != uid
+        && inMyOrg(request.resource.data) && orgRole(request.resource.data)
+        && request.resource.data == get(/databases/$(database)/documents/users/$(uid)).data
+        && !existsAfter(/databases/$(database)/documents/users/$(uid)));
+      allow update: if isManager();
+      allow delete: if isManager() || (isOrgManager() && inMyOrg(resource.data) && orgRole(resource.data)
+        && existsAfter(/databases/$(database)/documents/users/$(uid))
+        && inMyOrg(getAfter(/databases/$(database)/documents/users/$(uid)).data)
+        && orgRole(getAfter(/databases/$(database)/documents/users/$(uid)).data));
+    }
+
+    // A user can read only their own organization.
+    match /organizations/{orgId} {
+      allow get: if isManager() || (hasProfile() && myOrgId() == orgId);
+      allow list: if isManager();
+      allow write: if isManager();
+    }
+
+    // A user can read only gifts assigned to their organization.
+    match /gifts/{giftId} {
+      allow read: if isManager() || (hasProfile() && myOrgId() in resource.data.orgIds);
+      allow write: if isManager();
+    }
+  }
+}
