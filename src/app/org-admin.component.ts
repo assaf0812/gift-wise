@@ -32,7 +32,7 @@ import { AppUser, Organization, UserRole } from './models';
                 }
               </div>
               <div class="flex flex-wrap items-center gap-2">
-                <label class="px-3.5 py-2 rounded-xl bg-stone-900 hover:bg-brand-700 text-white text-xs font-bold cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-brand-500 focus-within:ring-offset-2">
+                <label class="px-3.5 py-2 rounded-xl bg-stone-900 hover:bg-theme-700 text-white text-xs font-bold cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-brand-500 focus-within:ring-offset-2">
                   <span>{{ orgLogoUrl() ? 'החלפת לוגו' : 'העלאת לוגו' }}</span>
                   <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" (change)="onLogoSelected($event)" class="sr-only" />
                 </label>
@@ -49,7 +49,7 @@ import { AppUser, Organization, UserRole } from './models';
             <div class="flex items-center justify-between mb-1.5">
               <span class="text-xs font-bold text-stone-700">מתנות שהארגון רואה ({{ orgGiftIds().length }} מתוך {{ data.gifts().length }})</span>
               <span class="flex items-center gap-3 text-xs font-semibold">
-                <button type="button" (click)="selectAllGifts()" class="text-brand-700 hover:text-brand-900 cursor-pointer">בחירת הכל</button>
+                <button type="button" (click)="selectAllGifts()" class="text-theme-700 hover:text-theme-900 cursor-pointer">בחירת הכל</button>
                 <button type="button" (click)="orgGiftIds.set([])" class="text-stone-500 hover:text-stone-800 cursor-pointer">ניקוי</button>
               </span>
             </div>
@@ -76,7 +76,7 @@ import { AppUser, Organization, UserRole } from './models';
                 ביטול עריכה
               </button>
             }
-            <button type="submit" [disabled]="busy()" class="px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-60 text-white text-sm font-bold shadow-md transition-colors cursor-pointer">
+            <button type="submit" [disabled]="busy()" class="px-6 py-2.5 rounded-xl bg-theme-600 hover:bg-theme-700 disabled:opacity-60 text-white text-sm font-bold shadow-md transition-colors cursor-pointer">
               {{ editingOrgId() ? 'שמירת הארגון' : 'הוספת ארגון' }}
             </button>
           </div>
@@ -185,7 +185,7 @@ import { AppUser, Organization, UserRole } from './models';
           </div>
 
           @if (restoringUser() && !editingUserId()) {
-            <p class="text-xs text-brand-700" role="status">נמצא חשבון שהוסרה גישתו. הגישה תשוחזר עם הסיסמה הקיימת, ללא שינוי סיסמה.</p>
+            <p class="text-xs text-theme-700" role="status">נמצא חשבון שהוסרה גישתו. הגישה תשוחזר עם הסיסמה הקיימת, ללא שינוי סיסמה.</p>
           }
           @if (userRole() !== 'manager' && data.organizations().length === 0) {
             <p class="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-3">יש להוסיף ארגון בלשונית "ארגונים" לפני יצירת משתמשים.</p>
@@ -198,10 +198,10 @@ import { AppUser, Organization, UserRole } from './models';
             @if (editingUserId()) {
               <button type="button" (click)="resetUserForm()" class="text-xs font-semibold text-stone-600 cursor-pointer">ביטול עריכה</button>
             }
-            <button type="button" (click)="resetUserPassword()" [disabled]="busy()" class="text-xs font-semibold text-brand-700 cursor-pointer">
+            <button type="button" (click)="resetUserPassword()" [disabled]="busy()" class="text-xs font-semibold text-theme-700 cursor-pointer">
               איפוס סיסמה לחשבון קיים
             </button>
-            <button type="submit" [disabled]="busy()" class="px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-60 text-white text-sm font-bold shadow-md transition-colors cursor-pointer">
+            <button type="submit" [disabled]="busy()" class="px-6 py-2.5 rounded-xl bg-theme-600 hover:bg-theme-700 disabled:opacity-60 text-white text-sm font-bold shadow-md transition-colors cursor-pointer">
               {{ busy() ? 'שומר...' : editingUserId() ? 'שמירת משתמש' : restoringUser() ? 'שחזור גישה' : 'יצירת משתמש' }}
             </button>
           </div>
@@ -213,7 +213,7 @@ import { AppUser, Organization, UserRole } from './models';
           <p class="text-xs text-stone-500">העלו קובץ Excel (.xlsx) או CSV עם העמודות: displayName, email, password, userId, birthday, amount, role, orgId</p>
 
           <div class="flex flex-wrap items-center gap-3">
-            <label class="px-4 py-2.5 rounded-xl bg-stone-900 hover:bg-brand-700 text-white text-sm font-bold cursor-pointer transition-colors">
+            <label class="px-4 py-2.5 rounded-xl bg-stone-900 hover:bg-theme-700 text-white text-sm font-bold cursor-pointer transition-colors">
               <span>בחירת קובץ לייבוא</span>
               <input type="file" accept=".xlsx,.csv" (change)="onUserFileSelected($event)" class="sr-only" />
             </label>
@@ -265,7 +265,7 @@ import { AppUser, Organization, UserRole } from './models';
                     </td>
                     <td class="py-3 px-4">
                       <span [class]="user.role !== 'user'
-                        ? 'px-2.5 py-1 rounded-full bg-brand-100 text-brand-800 text-xs font-bold'
+                        ? 'px-2.5 py-1 rounded-full bg-theme-100 text-theme-800 text-xs font-bold'
                         : 'px-2.5 py-1 rounded-full bg-stone-100 text-stone-700 text-xs font-semibold'">
                         {{ user.role === 'manager' ? 'מנהל מערכת' : user.role === 'org-manager' ? 'מנהל ארגון' : 'משתמש ארגון' }}
                       </span>

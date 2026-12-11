@@ -102,10 +102,10 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
     @if (data.status() !== 'ready') {
       <app-login />
     } @else {
-      <div dir="rtl" class="min-h-screen flex flex-col bg-[#f4f7f1] text-stone-800 selection:bg-brand-100 selection:text-brand-900">
+      <div dir="rtl" class="min-h-screen flex flex-col bg-[#f4f7f1] text-stone-800 selection:bg-theme-100 selection:text-theme-900" [attr.data-theme]="theme()">
 
       <!-- Premium storefront promise strip -->
-      <div class="bg-brand-950 text-brand-100">
+      <div class="bg-theme-950 text-theme-100">
         <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-9 flex items-center justify-center gap-6 text-[11px] sm:text-xs font-medium">
           <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-accent-400 animate-pulse"></span> משלוח מהיר לכל הארץ</span>
           <span class="hidden sm:flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-accent-400"></span> אריזת מתנה יוקרתית</span>
@@ -115,7 +115,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
       
       <!-- ADMIN CONTROL BANNER (Visible ONLY when Admin is authenticated) -->
       @if (canManageUsers()) {
-        <div class="bg-stone-900 text-white border-b border-brand-500/40 px-4 py-2.5 shadow-md z-50">
+        <div class="bg-stone-900 text-white border-b border-theme-500/40 px-4 py-2.5 shadow-md z-50">
           <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
               <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-bold">
@@ -130,8 +130,24 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
             <div class="flex items-center gap-2">
               <button
                 type="button"
+                (click)="toggleTheme()"
+                [class]="theme() === 'red'
+                  ? 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-700 hover:bg-red-600 text-white text-xs font-semibold shadow-xs transition-all cursor-pointer'
+                  : 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-theme-600 hover:bg-theme-500 text-white text-xs font-semibold shadow-xs transition-all cursor-pointer'"
+                title="החלף צבע ערכה"
+              >
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01" />
+                </svg>
+                <span class="hidden sm:inline">{{ theme() === 'red' ? 'אדום' : 'ירוק' }}</span>
+              </button>
+
+              <button
+                type="button"
                 (click)="openAdminPanel('single')"
-                class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs sm:text-sm font-bold shadow-xs transition-all cursor-pointer"
+                [class]="theme() === 'red'
+                  ? 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs sm:text-sm font-bold shadow-xs transition-all cursor-pointer'
+                  : 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-theme-600 hover:bg-theme-500 text-white text-xs sm:text-sm font-bold shadow-xs transition-all cursor-pointer'"
               >
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
@@ -165,7 +181,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
             class="flex items-center gap-2.5 text-right group focus:outline-none cursor-pointer min-w-0"
           >
             @if (data.organization(); as org) {
-              <div class="w-10 h-10 shrink-0 rounded-xl overflow-hidden bg-white ring-1 ring-stone-200 shadow-sm flex items-center justify-center text-base font-black text-brand-700 group-hover:scale-105 transition-transform">
+              <div class="w-10 h-10 shrink-0 rounded-xl overflow-hidden bg-white ring-1 ring-stone-200 shadow-sm flex items-center justify-center text-base font-black text-theme-700 group-hover:scale-105 transition-transform">
                 @if (org.logoUrl) {
                   <img [src]="org.logoUrl" [alt]="'הלוגו של ' + org.name" class="w-full h-full object-contain" />
                 } @else {
@@ -174,7 +190,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
               </div>
               <div class="leading-none min-w-0">
                 <span class="block text-base sm:text-lg font-black tracking-tight text-stone-950 truncate max-w-[9rem] sm:max-w-[16rem]">{{ org.name }}</span>
-                <span class="hidden sm:block mt-1 text-[11px] font-medium text-stone-500">מתנות עם <span class="font-bold text-stone-700">GIFT<span class="text-brand-600">WISE</span></span></span>
+                <span class="hidden sm:block mt-1 text-[11px] font-medium text-stone-500">מתנות עם <span class="font-bold text-stone-700">GIFT<span class="text-theme-600">WISE</span></span></span>
               </div>
             } @else {
               <div class="w-10 h-10 shrink-0 rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 flex items-center justify-center text-white shadow-md shadow-brand-600/30 group-hover:rotate-6 group-hover:scale-105 transition-transform">
@@ -184,7 +200,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
               </div>
               <div class="leading-none">
                 <span class="block text-lg sm:text-xl font-black tracking-tight text-stone-950">
-                  GIFT<span class="text-brand-600">WISE</span>
+                  GIFT<span class="text-theme-600">WISE</span>
                 </span>
                 <span class="hidden sm:block mt-1 text-[11px] font-medium text-stone-500">בחירת מתנות חכמה ומדויקת</span>
               </div>
@@ -195,7 +211,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
           <button
             type="button"
             (click)="toggleAdvisorModal()"
-            class="hidden md:flex items-center gap-2 px-4 py-2 rounded-full bg-stone-950 text-white text-sm font-semibold hover:bg-brand-700 transition-colors cursor-pointer"
+            class="hidden md:flex items-center gap-2 px-4 py-2 rounded-full bg-stone-950 text-white text-sm font-semibold hover:bg-theme-700 transition-colors cursor-pointer"
           >
             <span class="w-2 h-2 rounded-full bg-accent-400 animate-pulse"></span>
             <span>יועץ המתנות החכם</span>
@@ -213,7 +229,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
               </svg>
               <span class="hidden sm:inline">המועדפים שלי</span>
               @if (wishlistIds().length > 0) {
-                <span class="inline-flex items-center justify-center w-5 h-5 text-xs font-bold text-white bg-brand-600 rounded-full">
+                <span class="inline-flex items-center justify-center w-5 h-5 text-xs font-bold text-white bg-theme-600 rounded-full">
                   {{ wishlistIds().length }}
                 </span>
               }
@@ -260,7 +276,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
             <!-- Hero & Smart Search Header -->
             <section class="relative overflow-hidden -mt-[76px] pt-[112px] sm:pt-[132px] pb-12 sm:pb-16">
               <div class="pointer-events-none absolute -top-28 -right-24 w-[440px] h-[440px] rounded-full bg-accent-300/50 blur-3xl"></div>
-              <div class="pointer-events-none absolute top-24 -left-36 w-[480px] h-[480px] rounded-full bg-brand-300/45 blur-3xl"></div>
+              <div class="pointer-events-none absolute top-24 -left-36 w-[480px] h-[480px] rounded-full bg-theme-300/45 blur-3xl"></div>
               <div class="pointer-events-none absolute -bottom-24 right-1/3 w-[380px] h-[380px] rounded-full bg-teal-200/50 blur-3xl"></div>
               <div class="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#f4f7f1] to-transparent"></div>
 
@@ -268,7 +284,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
                 <div class="grid grid-cols-1 lg:grid-cols-[1.1fr_0.9fr] items-center gap-10 lg:gap-12">
                   <div class="text-right">
                     <div class="inline-flex items-center gap-2 max-w-full pl-3 pr-1.5 py-1.5 rounded-full bg-white/70 backdrop-blur border border-white text-stone-700 text-xs font-semibold mb-5 shadow-sm">
-                      <span class="px-2 py-0.5 rounded-full bg-brand-600 text-white text-[10px] font-bold">חדש</span>
+                      <span class="px-2 py-0.5 rounded-full bg-theme-600 text-white text-[10px] font-bold">חדש</span>
                       <span>{{ collectionLabel() }}</span>
                     </div>
                     <h1 class="text-[2.7rem] sm:text-6xl lg:text-[4.6rem] font-black text-stone-950 tracking-tight leading-[1.04] mb-5 max-w-2xl">
@@ -282,7 +298,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
                     <!-- Search & Budget Bar -->
                     <div class="bg-white/90 backdrop-blur p-2 rounded-3xl sm:rounded-full shadow-xl shadow-brand-950/10 ring-1 ring-stone-900/5 flex flex-col sm:flex-row items-stretch sm:items-center gap-2 max-w-2xl">
                       <div class="relative flex-1 flex items-center">
-                        <svg class="w-5 h-5 text-brand-600 mr-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                        <svg class="w-5 h-5 text-theme-600 mr-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
                           <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                         </svg>
                         <input
@@ -339,7 +355,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
                       </div>
                     </div>
 
-                    <button type="button" (click)="toggleAdvisorModal()" class="mt-5 inline-flex items-center gap-2 text-sm font-bold text-brand-700 hover:text-brand-900 cursor-pointer">
+                    <button type="button" (click)="toggleAdvisorModal()" class="mt-5 inline-flex items-center gap-2 text-sm font-bold text-theme-700 hover:text-theme-900 cursor-pointer">
                       <span>לא בטוחים? תנו ליועץ החכם לבחור</span>
                       <span aria-hidden="true">←</span>
                     </button>
@@ -392,7 +408,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
                         </div>
                       </div>
 
-                      <div class="float-slow absolute bottom-16 right-0 rounded-2xl bg-accent-300 text-brand-950 px-4 py-3 shadow-xl rotate-2 text-sm font-extrabold">
+                      <div class="float-slow absolute bottom-16 right-0 rounded-2xl bg-accent-300 text-theme-950 px-4 py-3 shadow-xl rotate-2 text-sm font-extrabold">
                         🎁 אריזת מתנה כלולה
                       </div>
                     </div>
@@ -405,7 +421,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
             <section class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-2">
               <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5">
                 <div>
-                  <span class="inline-flex px-2.5 py-1 rounded-full bg-brand-100 text-brand-800 text-[11px] font-bold mb-2">הקולקציה המלאה</span>
+                  <span class="inline-flex px-2.5 py-1 rounded-full bg-theme-100 text-theme-800 text-[11px] font-bold mb-2">הקולקציה המלאה</span>
                   <h2 class="text-2xl sm:text-4xl font-black text-stone-950 tracking-tight">מצאו את המתנה הנכונה</h2>
                 </div>
 
@@ -437,7 +453,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
                     [attr.aria-pressed]="isCategorySelected(cat)"
                     [class]="isCategorySelected(cat)
                       ? 'inline-flex items-center gap-2 bg-stone-950 text-white shadow-md shadow-stone-950/15 px-4 py-2.5 rounded-full text-sm font-bold whitespace-nowrap transition-all cursor-pointer'
-                      : 'inline-flex items-center gap-2 bg-white text-stone-700 hover:bg-brand-50 hover:text-brand-800 ring-1 ring-stone-200 px-4 py-2.5 rounded-full text-sm font-semibold whitespace-nowrap transition-all cursor-pointer'"
+                      : 'inline-flex items-center gap-2 bg-white text-stone-700 hover:bg-theme-50 hover:text-theme-800 ring-1 ring-stone-200 px-4 py-2.5 rounded-full text-sm font-semibold whitespace-nowrap transition-all cursor-pointer'"
                   >
                     <span class="text-base leading-none" aria-hidden="true">{{ categoryIcons[cat] }}</span>
                     <span>{{ cat }}</span>
@@ -470,7 +486,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
                   <button
                     type="button"
                     (click)="resetFilters()"
-                    class="px-5 py-2.5 rounded-xl bg-brand-600 text-white text-sm font-semibold hover:bg-brand-700 transition-colors cursor-pointer"
+                    class="px-5 py-2.5 rounded-xl bg-theme-600 text-white text-sm font-semibold hover:bg-theme-700 transition-colors cursor-pointer"
                   >
                     איפוס כל המסננים
                   </button>
@@ -535,7 +551,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
                           <button
                             type="button"
                             (click)="startEditGift(gift, $event)"
-                            class="absolute bottom-3 left-3 z-10 px-3 py-1.5 rounded-full bg-black/50 hover:bg-brand-600 text-white text-[11px] font-bold backdrop-blur-md flex items-center gap-1 shadow-sm transition-colors cursor-pointer"
+                            class="absolute bottom-3 left-3 z-10 px-3 py-1.5 rounded-full bg-black/50 hover:bg-theme-600 text-white text-[11px] font-bold backdrop-blur-md flex items-center gap-1 shadow-sm transition-colors cursor-pointer"
                             title="ערוך מתנה זו"
                           >
                             <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
@@ -555,7 +571,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
                       <!-- Card Text Content -->
                       <div class="flex-1 flex flex-col px-3 pt-4 pb-2">
                         <div class="flex items-center justify-between gap-2 text-xs mb-2">
-                          <span class="font-semibold text-brand-700 truncate">{{ gift.occasion }}</span>
+                          <span class="font-semibold text-theme-700 truncate">{{ gift.occasion }}</span>
                           <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 font-bold shrink-0">
                             <span aria-hidden="true">★</span>
                             <span>{{ gift.rating }}</span>
@@ -563,7 +579,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
                           </span>
                         </div>
 
-                        <h2 class="text-[1.08rem] font-extrabold text-stone-950 group-hover:text-brand-700 transition-colors leading-snug line-clamp-2 sm:min-h-[2.9rem] mb-1.5">
+                        <h2 class="text-[1.08rem] font-extrabold text-stone-950 group-hover:text-theme-700 transition-colors leading-snug line-clamp-2 sm:min-h-[2.9rem] mb-1.5">
                           {{ gift.title }}
                         </h2>
 
@@ -577,7 +593,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
                             <span class="block text-[10px] font-semibold text-stone-400 mb-1.5">שווי המתנה</span>
                             <span class="text-2xl font-black text-stone-950 tracking-tight">₪{{ gift.price }}</span>
                           </div>
-                          <span class="inline-flex items-center gap-2 h-11 pr-4 pl-3 rounded-full bg-stone-950 text-white text-xs font-bold group-hover:bg-brand-600 transition-colors">
+                          <span class="inline-flex items-center gap-2 h-11 pr-4 pl-3 rounded-full bg-stone-950 text-white text-xs font-bold group-hover:bg-theme-600 transition-colors">
                             <span>לפרטים</span>
                             <svg class="w-4 h-4 group-hover:-translate-x-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
                               <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
@@ -603,7 +619,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
                 <button
                   type="button"
                   (click)="closeGiftDetails()"
-                  class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-stone-200 text-stone-700 hover:text-brand-600 hover:border-brand-200 text-sm font-semibold shadow-xs transition-all cursor-pointer"
+                  class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-stone-200 text-stone-700 hover:text-theme-600 hover:border-theme-200 text-sm font-semibold shadow-xs transition-all cursor-pointer"
                 >
                   <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
@@ -615,7 +631,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
                   <button
                     type="button"
                     (click)="startEditGift(gift)"
-                    class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-stone-900 hover:bg-brand-600 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
+                    class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-stone-900 hover:bg-theme-600 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
                   >
                     <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                       <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
@@ -626,11 +642,11 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
               </div>
 
               <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs text-stone-500">
-                <button type="button" (click)="closeGiftDetails()" class="hover:text-brand-600 cursor-pointer">קטלוג מתנות</button>
+                <button type="button" (click)="closeGiftDetails()" class="hover:text-theme-600 cursor-pointer">קטלוג מתנות</button>
                 <span>/</span>
                 <span class="text-stone-700 font-medium">{{ gift.categories.join(' · ') }}</span>
                 <span>/</span>
-                <span class="text-brand-600 font-semibold truncate max-w-[160px] sm:max-w-xs">{{ gift.title }}</span>
+                <span class="text-theme-600 font-semibold truncate max-w-[160px] sm:max-w-xs">{{ gift.title }}</span>
               </nav>
             </div>
 
@@ -688,7 +704,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
                 <div class="lg:col-span-7 p-6 sm:p-10 flex flex-col justify-between">
                   <div>
                     <div class="flex flex-wrap items-center gap-2 mb-3">
-                      <span class="px-3 py-1 rounded-lg bg-brand-50 text-brand-700 text-xs font-bold">
+                      <span class="px-3 py-1 rounded-lg bg-theme-50 text-theme-700 text-xs font-bold">
                         מתאים במיוחד ל: {{ gift.occasion }}
                       </span>
                       <span class="px-3 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-semibold">
@@ -724,7 +740,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
                       <!-- What's Included -->
                       <div class="bg-stone-50 rounded-2xl p-5 border border-stone-200/60">
                         <h3 class="text-sm font-bold text-stone-900 mb-3 flex items-center gap-2">
-                          <svg class="w-4 h-4 text-brand-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                          <svg class="w-4 h-4 text-theme-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
                           </svg>
                           <span>מה כלול במארז / בחבילה?</span>
@@ -743,7 +759,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
                       <div class="flex flex-col justify-between gap-4">
                         <div class="bg-stone-50 rounded-2xl p-5 border border-stone-200/60">
                           <h3 class="text-sm font-bold text-stone-900 mb-3 flex items-center gap-2">
-                            <svg class="w-4 h-4 text-brand-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <svg class="w-4 h-4 text-theme-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                               <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
                             </svg>
                             <span>למי זה מתאים במיוחד?</span>
@@ -757,8 +773,8 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
                           </div>
                         </div>
 
-                        <div class="bg-brand-50/50 rounded-2xl p-4 border border-brand-100 flex items-center gap-3">
-                          <svg class="w-5 h-5 text-brand-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <div class="bg-theme-50/50 rounded-2xl p-4 border border-theme-100 flex items-center gap-3">
+                          <svg class="w-5 h-5 text-theme-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                           </svg>
                           <p class="text-xs text-stone-600 leading-relaxed">
@@ -775,7 +791,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
                     <button
                       type="button"
                       (click)="selectGiftForRecipient(gift)"
-                      class="flex-1 py-3.5 px-6 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-base shadow-lg shadow-brand-600/25 flex items-center justify-center gap-2 transition-all active:scale-[0.99] cursor-pointer"
+                      class="flex-1 py-3.5 px-6 rounded-2xl bg-theme-600 hover:bg-theme-700 text-white font-bold text-base shadow-lg shadow-brand-600/25 flex items-center justify-center gap-2 transition-all active:scale-[0.99] cursor-pointer"
                     >
                       <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
@@ -819,7 +835,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
                         </span>
                       </div>
                       <div class="p-4">
-                        <span class="text-[11px] font-bold text-brand-600 block mb-1">{{ rel.categories.join(' · ') }}</span>
+                        <span class="text-[11px] font-bold text-theme-600 block mb-1">{{ rel.categories.join(' · ') }}</span>
                         <h3 class="text-sm font-bold text-stone-900 line-clamp-1 mb-1">{{ rel.title }}</h3>
                         <p class="text-xs text-stone-500 line-clamp-2">{{ rel.shortDescription }}</p>
                       </div>
@@ -841,7 +857,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
                 <div>
                   <h3 class="text-lg font-extrabold text-stone-900">המועדפים להשוואה ({{ wishlistedGifts().length }})</h3>
                   @if (wishlistPriceRange()) {
-                    <p class="text-xs text-stone-500">טווח מחירים: <strong class="text-brand-600">{{ wishlistPriceRange() }}</strong></p>
+                    <p class="text-xs text-stone-500">טווח מחירים: <strong class="text-theme-600">{{ wishlistPriceRange() }}</strong></p>
                   }
                 </div>
                 <button type="button" (click)="toggleWishlistDrawer()" class="p-2 text-stone-400 hover:text-stone-700 rounded-xl cursor-pointer">
@@ -869,8 +885,8 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
                           }
                         </div>
                         <div class="min-w-0">
-                          <h4 class="text-sm font-bold text-stone-900 truncate hover:text-brand-600">{{ item.title }}</h4>
-                          <span class="text-xs font-extrabold text-brand-600">₪{{ item.price }}</span>
+                          <h4 class="text-sm font-bold text-stone-900 truncate hover:text-theme-600">{{ item.title }}</h4>
+                          <span class="text-xs font-extrabold text-theme-600">₪{{ item.price }}</span>
                         </div>
                       </div>
                       <button
@@ -923,7 +939,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
                       type="button"
                       (click)="advisorCategory.set(cat)"
                       [class]="advisorCategory() === cat 
-                        ? 'px-3.5 py-2 rounded-xl bg-brand-600 text-white text-xs font-bold cursor-pointer' 
+                        ? 'px-3.5 py-2 rounded-xl bg-theme-600 text-white text-xs font-bold cursor-pointer' 
                         : 'px-3.5 py-2 rounded-xl bg-stone-100 text-stone-700 hover:bg-stone-200 text-xs font-medium cursor-pointer'"
                     >
                       {{ cat }}
@@ -949,7 +965,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
               <button
                 type="button"
                 (click)="applyAdvisorRecommendations()"
-                class="w-full py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold shadow-md mt-2 cursor-pointer"
+                class="w-full py-3 rounded-xl bg-theme-600 hover:bg-theme-700 text-white text-sm font-bold shadow-md mt-2 cursor-pointer"
               >
                 הצג מתנות מומלצות עבורי
               </button>
@@ -969,7 +985,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
             </div>
             <h3 class="text-xl font-extrabold text-stone-900 mb-2">בחירה מצוינת!</h3>
             <p class="text-sm text-stone-600 mb-1">בחרתם את המתנה:</p>
-            <p class="text-base font-bold text-brand-600 mb-4">{{ chosen.title }} (₪{{ chosen.price }})</p>
+            <p class="text-base font-bold text-theme-600 mb-4">{{ chosen.title }} (₪{{ chosen.price }})</p>
             <p class="text-xs text-stone-500 mb-6">המתנה תיארז בקפידה ותישלח בהתאם לפרטי האספקה שצוינו.</p>
             <div class="flex gap-3">
               <button
@@ -982,7 +998,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
               <button
                 type="button"
                 (click)="finalizeOrder()"
-                class="flex-1 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold shadow-md cursor-pointer"
+                class="flex-1 py-2.5 rounded-xl bg-theme-600 hover:bg-theme-700 text-white text-sm font-bold shadow-md cursor-pointer"
               >
                 אישור וסיום
               </button>
@@ -999,7 +1015,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
             <!-- Modal Header -->
             <div class="px-6 py-4 bg-stone-900 text-white flex items-center justify-between gap-4 shrink-0">
               <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-brand-600 flex items-center justify-center text-white">
+                <div class="w-10 h-10 rounded-xl bg-theme-600 flex items-center justify-center text-white">
                   <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4" />
                   </svg>
@@ -1023,7 +1039,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
                 type="button"
                 (click)="setAdminTab('single')"
                 [class]="adminTab() === 'single' 
-                  ? 'px-4 py-2.5 rounded-t-xl bg-white border-t border-x border-stone-200 text-brand-600 font-bold text-sm -mb-px cursor-pointer' 
+                  ? 'px-4 py-2.5 rounded-t-xl bg-white border-t border-x border-stone-200 text-theme-600 font-bold text-sm -mb-px cursor-pointer' 
                   : 'px-4 py-2.5 text-stone-600 hover:text-stone-900 font-semibold text-sm cursor-pointer'"
               >
                 {{ editingGiftId() ? '✏️ עריכת מתנה קיימת' : '➕ הוספת מתנה בודדת' }}
@@ -1033,7 +1049,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
                 type="button"
                 (click)="setAdminTab('bulk')"
                 [class]="adminTab() === 'bulk' 
-                  ? 'px-4 py-2.5 rounded-t-xl bg-white border-t border-x border-stone-200 text-brand-600 font-bold text-sm -mb-px cursor-pointer' 
+                  ? 'px-4 py-2.5 rounded-t-xl bg-white border-t border-x border-stone-200 text-theme-600 font-bold text-sm -mb-px cursor-pointer' 
                   : 'px-4 py-2.5 text-stone-600 hover:text-stone-900 font-semibold text-sm cursor-pointer'"
               >
                 📂 טעינה מרוכזת (CSV / JSON)
@@ -1043,7 +1059,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
                 type="button"
                 (click)="setAdminTab('manage')"
                 [class]="adminTab() === 'manage' 
-                  ? 'px-4 py-2.5 rounded-t-xl bg-white border-t border-x border-stone-200 text-brand-600 font-bold text-sm -mb-px cursor-pointer' 
+                  ? 'px-4 py-2.5 rounded-t-xl bg-white border-t border-x border-stone-200 text-theme-600 font-bold text-sm -mb-px cursor-pointer' 
                   : 'px-4 py-2.5 text-stone-600 hover:text-stone-900 font-semibold text-sm cursor-pointer'"
               >
                 📋 ניהול מתנות קיימות ({{ gifts().length }})
@@ -1053,7 +1069,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
                 type="button"
                 (click)="setAdminTab('orgs')"
                 [class]="adminTab() === 'orgs'
-                  ? 'px-4 py-2.5 rounded-t-xl bg-white border-t border-x border-stone-200 text-brand-600 font-bold text-sm -mb-px whitespace-nowrap cursor-pointer'
+                  ? 'px-4 py-2.5 rounded-t-xl bg-white border-t border-x border-stone-200 text-theme-600 font-bold text-sm -mb-px whitespace-nowrap cursor-pointer'
                   : 'px-4 py-2.5 text-stone-600 hover:text-stone-900 font-semibold text-sm whitespace-nowrap cursor-pointer'"
               >
                 🏢 ארגונים ({{ data.organizations().length }})
@@ -1064,7 +1080,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
                 type="button"
                 (click)="setAdminTab('users')"
                 [class]="adminTab() === 'users'
-                  ? 'px-4 py-2.5 rounded-t-xl bg-white border-t border-x border-stone-200 text-brand-600 font-bold text-sm -mb-px whitespace-nowrap cursor-pointer'
+                  ? 'px-4 py-2.5 rounded-t-xl bg-white border-t border-x border-stone-200 text-theme-600 font-bold text-sm -mb-px whitespace-nowrap cursor-pointer'
                   : 'px-4 py-2.5 text-stone-600 hover:text-stone-900 font-semibold text-sm whitespace-nowrap cursor-pointer'"
               >
                 👥 משתמשים ({{ data.users().length }})
@@ -1146,7 +1162,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
                             (click)="toggleFormOrganization(org.id)"
                             [attr.aria-pressed]="formOrgIds().includes(org.id)"
                             [class]="formOrgIds().includes(org.id)
-                              ? 'px-3.5 py-2 rounded-full bg-brand-600 text-white text-xs font-bold cursor-pointer'
+                              ? 'px-3.5 py-2 rounded-full bg-theme-600 text-white text-xs font-bold cursor-pointer'
                               : 'px-3.5 py-2 rounded-full bg-white ring-1 ring-stone-200 text-stone-700 hover:bg-stone-50 text-xs font-semibold cursor-pointer'"
                           >
                             {{ org.name }}
@@ -1265,7 +1281,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
                           }
                         </div>
                         <div class="flex flex-wrap items-center gap-2">
-                          <label class="px-3.5 py-2 rounded-xl bg-stone-900 hover:bg-brand-700 text-white text-xs font-bold cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-brand-500 focus-within:ring-offset-2">
+                          <label class="px-3.5 py-2 rounded-xl bg-stone-900 hover:bg-theme-700 text-white text-xs font-bold cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-brand-500 focus-within:ring-offset-2">
                             <span>{{ formImageUrl() ? 'החלפת תמונה' : 'העלאת תמונה' }}</span>
                             <input type="file" accept="image/png,image/jpeg,image/webp" (change)="onGiftImageSelected($event)" class="sr-only" />
                           </label>
@@ -1298,7 +1314,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
                     <button
                       type="submit"
                       [disabled]="isSaving()"
-                      class="px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-60 text-white text-sm font-bold shadow-md transition-colors cursor-pointer"
+                      class="px-6 py-2.5 rounded-xl bg-theme-600 hover:bg-theme-700 disabled:opacity-60 text-white text-sm font-bold shadow-md transition-colors cursor-pointer"
                     >
                       {{ isSaving() ? 'שומר...' : editingGiftId() ? 'שמירת עדכונים במתנה' : 'הוספת מתנה לקטלוג' }}
                     </button>
@@ -1311,16 +1327,16 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
                 <div class="space-y-6">
                   
                   <!-- Instant Sample Pack Loader -->
-                  <div class="bg-gradient-to-l from-brand-50 to-accent-50 border border-brand-200/80 rounded-2xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                  <div class="bg-gradient-to-l from-brand-50 to-accent-50 border border-theme-200/80 rounded-2xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                     <div>
-                      <span class="inline-block px-2.5 py-0.5 rounded-full bg-brand-600 text-white text-[11px] font-bold mb-1.5">טעינה מהירה לבדיקה</span>
+                      <span class="inline-block px-2.5 py-0.5 rounded-full bg-theme-600 text-white text-[11px] font-bold mb-1.5">טעינה מהירה לבדיקה</span>
                       <h3 class="text-base font-extrabold text-stone-900">טעינת חבילת מתנות לדוגמה בלחיצה אחת</h3>
                       <p class="text-xs text-stone-600 mt-0.5">מוסיף מיידית 3 מתנות פרימיום חדשות לקטלוג כדי לבחון איך הגולשים רואים אותן.</p>
                     </div>
                     <button
                       type="button"
                       (click)="loadSampleBulkPack()"
-                      class="px-5 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs sm:text-sm font-bold shadow-md whitespace-nowrap transition-all cursor-pointer"
+                      class="px-5 py-3 rounded-xl bg-theme-600 hover:bg-theme-700 text-white text-xs sm:text-sm font-bold shadow-md whitespace-nowrap transition-all cursor-pointer"
                     >
                       ⚡ טען 3 מתנות לדוגמה עכשיו
                     </button>
@@ -1332,10 +1348,10 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
                     (dragleave)="onDragLeave($event)"
                     (drop)="onFileDrop($event)"
                     [class]="isDraggingFile() 
-                      ? 'border-2 border-dashed border-brand-600 bg-brand-50/70 rounded-2xl p-8 text-center transition-all' 
-                      : 'border-2 border-dashed border-stone-300 hover:border-brand-400 bg-stone-50/60 rounded-2xl p-8 text-center transition-all'"
+                      ? 'border-2 border-dashed border-theme-600 bg-theme-50/70 rounded-2xl p-8 text-center transition-all' 
+                      : 'border-2 border-dashed border-stone-300 hover:border-theme-400 bg-stone-50/60 rounded-2xl p-8 text-center transition-all'"
                   >
-                    <div class="w-14 h-14 rounded-2xl bg-white border border-stone-200 text-brand-600 flex items-center justify-center mx-auto mb-3 shadow-xs">
+                    <div class="w-14 h-14 rounded-2xl bg-white border border-stone-200 text-theme-600 flex items-center justify-center mx-auto mb-3 shadow-xs">
                       <svg class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
                       </svg>
@@ -1445,7 +1461,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
                                   <button
                                     type="button"
                                     (click)="startEditGift(item)"
-                                    class="px-3 py-1.5 rounded-lg bg-brand-50 hover:bg-brand-100 text-brand-700 text-xs font-bold transition-colors cursor-pointer"
+                                    class="px-3 py-1.5 rounded-lg bg-theme-50 hover:bg-theme-100 text-theme-700 text-xs font-bold transition-colors cursor-pointer"
                                   >
                                     עריכה
                                   </button>
@@ -1491,7 +1507,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
           </svg>
           <span>מועדפים</span>
           @if (wishlistIds().length > 0) {
-            <span class="absolute -top-1 right-1/2 -mr-5 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[10px] font-bold text-brand-950 bg-accent-300 rounded-full">
+            <span class="absolute -top-1 right-1/2 -mr-5 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[10px] font-bold text-theme-950 bg-accent-300 rounded-full">
               {{ wishlistIds().length }}
             </span>
           }
@@ -1562,6 +1578,39 @@ export class App {
   editingGiftId = signal<string | null>(null);
   isDraggingFile = signal<boolean>(false);
   bulkImportStatus = signal<string>('');
+
+  // Theme Management
+  theme = signal<'green' | 'red'>(
+    (typeof localStorage !== 'undefined' && localStorage.getItem('theme') === 'red') ? 'red' : 'green'
+  );
+
+  // Computed helper for theme-aware classes
+  themeClass = computed(() => this.theme() === 'red' ? 'red' : 'brand');
+
+  toggleTheme(): void {
+    const newTheme = this.theme() === 'green' ? 'red' : 'green';
+    this.theme.set(newTheme);
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem('theme', newTheme);
+    }
+  }
+
+  // Helper methods for dynamic theme classes
+  bg(shade: number): string {
+    return `bg-${this.themeClass()}-${shade}`;
+  }
+
+  text(shade: number): string {
+    return `text-${this.themeClass()}-${shade}`;
+  }
+
+  border(shade: number): string {
+    return `border-${this.themeClass()}-${shade}`;
+  }
+
+  hover(type: 'bg' | 'text', shade: number): string {
+    return `hover:${type}-${this.themeClass()}-${shade}`;
+  }
   isSaving = signal<boolean>(false);
 
   // Single Gift Form Signals

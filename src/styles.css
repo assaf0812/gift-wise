@@ -1,3 +1,79 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Theme system using CSS variables */
+@layer base {
+  :root {
+    --theme-50: 236 253 245;
+    --theme-100: 209 250 229;
+    --theme-200: 167 243 208;
+    --theme-300: 110 231 183;
+    --theme-400: 52 211 153;
+    --theme-500: 16 185 129;
+    --theme-600: 6 128 90;
+    --theme-700: 5 102 73;
+    --theme-800: 6 78 59;
+    --theme-900: 5 59 45;
+    --theme-950: 2 36 27;
+  }
+
+  :root[data-theme="red"] {
+    --theme-50: 254 242 242;
+    --theme-100: 254 226 226;
+    --theme-200: 254 202 202;
+    --theme-300: 252 165 165;
+    --theme-400: 248 113 113;
+    --theme-500: 239 68 68;
+    --theme-600: 220 38 38;
+    --theme-700: 209 0 49;
+    --theme-800: 153 27 27;
+    --theme-900: 127 29 29;
+    --theme-950: 255 0 60;
+  }
+}
+
+@layer utilities {
+  /* Background colors */
+  .bg-theme-50 { background-color: rgb(var(--theme-50)); }
+  .bg-theme-100 { background-color: rgb(var(--theme-100)); }
+  .bg-theme-200 { background-color: rgb(var(--theme-200)); }
+  .bg-theme-300 { background-color: rgb(var(--theme-300)); }
+  .bg-theme-400 { background-color: rgb(var(--theme-400)); }
+  .bg-theme-500 { background-color: rgb(var(--theme-500)); }
+  .bg-theme-600 { background-color: rgb(var(--theme-600)); }
+  .bg-theme-700 { background-color: rgb(var(--theme-700)); }
+  .bg-theme-800 { background-color: rgb(var(--theme-800)); }
+  .bg-theme-900 { background-color: rgb(var(--theme-900)); }
+  .bg-theme-950 { background-color: rgb(var(--theme-950)); }
+
+  /* Text colors */
+  .text-theme-50 { color: rgb(var(--theme-50)); }
+  .text-theme-100 { color: rgb(var(--theme-100)); }
+  .text-theme-500 { color: rgb(var(--theme-500)); }
+  .text-theme-600 { color: rgb(var(--theme-600)); }
+  .text-theme-700 { color: rgb(var(--theme-700)); }
+  .text-theme-800 { color: rgb(var(--theme-800)); }
+  .text-theme-900 { color: rgb(var(--theme-900)); }
+  .text-theme-950 { color: rgb(var(--theme-950)); }
+
+  /* Border colors */
+  .border-theme-100 { border-color: rgb(var(--theme-100)); }
+  .border-theme-200 { border-color: rgb(var(--theme-200)); }
+  .border-theme-400 { border-color: rgb(var(--theme-400)); }
+  .border-theme-500 { border-color: rgb(var(--theme-500)); }
+  .border-theme-600 { border-color: rgb(var(--theme-600)); }
+
+  /* Hover states */
+  .hover\:bg-theme-50:hover { background-color: rgb(var(--theme-50)); }
+  .hover\:bg-theme-100:hover { background-color: rgb(var(--theme-100)); }
+  .hover\:bg-theme-500:hover { background-color: rgb(var(--theme-500)); }
+  .hover\:bg-theme-600:hover { background-color: rgb(var(--theme-600)); }
+  .hover\:bg-theme-700:hover { background-color: rgb(var(--theme-700)); }
+  .hover\:bg-theme-800:hover { background-color: rgb(var(--theme-800)); }
+  .hover\:text-theme-900:hover { color: rgb(var(--theme-900)); }
+
+  /* Selection colors */
+  .selection\:bg-theme-100::selection { background-color: rgb(var(--theme-100)); }
+  .selection\:text-theme-900::selection { color: rgb(var(--theme-900)); }
+}
