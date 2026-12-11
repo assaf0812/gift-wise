@@ -9,7 +9,7 @@ import { DataService, describeError } from './data.service';
   template: `
     <div dir="rtl" class="relative min-h-screen overflow-hidden bg-[#f4f7f1] text-stone-800 flex items-center justify-center px-4 py-10">
       <div class="pointer-events-none absolute -top-28 -right-24 w-[440px] h-[440px] rounded-full bg-accent-300/50 blur-3xl"></div>
-      <div class="pointer-events-none absolute top-1/3 -left-36 w-[480px] h-[480px] rounded-full bg-brand-300/45 blur-3xl"></div>
+      <div class="pointer-events-none absolute top-1/3 -left-36 w-[480px] h-[480px] rounded-full bg-theme-300/45 blur-3xl"></div>
       <div class="pointer-events-none absolute -bottom-32 right-1/4 w-[380px] h-[380px] rounded-full bg-teal-200/50 blur-3xl"></div>
 
       <div class="relative w-full max-w-md">
@@ -19,14 +19,14 @@ import { DataService, describeError } from './data.service';
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7" />
             </svg>
           </div>
-          <span class="text-2xl font-black tracking-tight text-stone-950">GIFT<span class="text-brand-600">WISE</span></span>
+          <span class="text-2xl font-black tracking-tight text-stone-950">GIFT<span class="text-theme-600">WISE</span></span>
         </div>
 
         <div class="rounded-[28px] bg-white/85 backdrop-blur-xl border border-white shadow-2xl shadow-theme-950/10 ring-1 ring-stone-900/5 p-7 sm:p-8">
           @switch (data.status()) {
             @case ('loading') {
               <div class="flex flex-col items-center gap-4 py-8" role="status">
-                <div class="w-9 h-9 rounded-full border-[3px] border-brand-200 border-t-brand-600 animate-spin"></div>
+                <div class="w-9 h-9 rounded-full border-[3px] border-theme-200 border-t-theme-600 animate-spin"></div>
                 <p class="text-sm font-medium text-stone-500">טוען...</p>
               </div>
             }
@@ -43,13 +43,13 @@ import { DataService, describeError } from './data.service';
                   או להדביק את הגדרות הפרויקט בקובץ <code class="font-mono font-bold" dir="ltr">firebase.config.ts</code>.
                 </p>
               }
-              <button type="button" (click)="data.retry()" class="w-full py-3 rounded-full bg-stone-950 hover:bg-brand-700 text-white text-sm font-bold transition-colors cursor-pointer">
+              <button type="button" (click)="data.retry()" class="w-full py-3 rounded-full bg-stone-950 hover:bg-theme-700 text-white text-sm font-bold transition-colors cursor-pointer">
                 ניסיון נוסף
               </button>
             }
 
             @case ('needs-setup') {
-              <span class="inline-flex px-2.5 py-1 rounded-full bg-brand-100 text-brand-800 text-[11px] font-bold mb-3">הקמה ראשונית</span>
+              <span class="inline-flex px-2.5 py-1 rounded-full bg-theme-100 text-theme-800 text-[11px] font-bold mb-3">הקמה ראשונית</span>
               <h1 class="text-2xl font-black text-stone-950 tracking-tight mb-2">יצירת חשבון מנהל</h1>
               <p class="text-sm text-stone-600 leading-relaxed mb-6">
                 המערכת עדיין לא הוגדרה. החשבון הראשון שנוצר כאן הוא מנהל המערכת, והוא שמקים ארגונים ומשייך אליהם משתמשים.
@@ -73,7 +73,7 @@ import { DataService, describeError } from './data.service';
                 @if (error()) {
                   <p class="text-xs font-semibold text-rose-600" role="alert">{{ error() }}</p>
                 }
-                <button type="submit" [disabled]="busy()" class="w-full py-3 rounded-full bg-brand-600 hover:bg-brand-700 disabled:opacity-60 text-white text-sm font-bold shadow-lg shadow-theme-600/25 transition-colors cursor-pointer">
+                <button type="submit" [disabled]="busy()" class="w-full py-3 rounded-full bg-theme-600 hover:bg-theme-700 disabled:opacity-60 text-white text-sm font-bold shadow-lg shadow-theme-600/25 transition-colors cursor-pointer">
                   {{ busy() ? 'מקים את המערכת...' : 'יצירת מנהל והקמת המערכת' }}
                 </button>
               </form>
@@ -85,7 +85,7 @@ import { DataService, describeError } from './data.service';
                 החשבון <strong class="text-stone-900" dir="ltr">{{ data.signedInEmail() }}</strong> עדיין לא שויך לארגון.
               </p>
               <p class="text-sm text-stone-600 leading-relaxed mb-6">פנו למנהל המערכת כדי לקבל גישה לקטלוג המתנות של הארגון שלכם.</p>
-              <button type="button" (click)="logout()" class="w-full py-3 rounded-full bg-stone-950 hover:bg-brand-700 text-white text-sm font-bold transition-colors cursor-pointer">
+              <button type="button" (click)="logout()" class="w-full py-3 rounded-full bg-stone-950 hover:bg-theme-700 text-white text-sm font-bold transition-colors cursor-pointer">
                 התנתקות
               </button>
             }
@@ -108,13 +108,13 @@ import { DataService, describeError } from './data.service';
                   <p class="text-xs font-semibold text-rose-600" role="alert">{{ error() }}</p>
                 }
                 @if (info()) {
-                  <p class="text-xs font-semibold text-brand-700" role="status">{{ info() }}</p>
+                  <p class="text-xs font-semibold text-theme-700" role="status">{{ info() }}</p>
                 }
-                <button type="submit" [disabled]="busy()" class="w-full py-3 rounded-full bg-brand-600 hover:bg-brand-700 disabled:opacity-60 text-white text-sm font-bold shadow-lg shadow-theme-600/25 transition-colors cursor-pointer">
+                <button type="submit" [disabled]="busy()" class="w-full py-3 rounded-full bg-theme-600 hover:bg-theme-700 disabled:opacity-60 text-white text-sm font-bold shadow-lg shadow-theme-600/25 transition-colors cursor-pointer">
                   {{ busy() ? 'מתחבר...' : 'כניסה' }}
                 </button>
               </form>
-              <button type="button" (click)="resetPassword()" class="mt-4 w-full text-center text-xs font-semibold text-stone-500 hover:text-brand-700 cursor-pointer">
+              <button type="button" (click)="resetPassword()" class="mt-4 w-full text-center text-xs font-semibold text-stone-500 hover:text-theme-700 cursor-pointer">
                 שכחתי סיסמה
               </button>
             }

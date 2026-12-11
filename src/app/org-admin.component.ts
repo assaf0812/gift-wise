@@ -56,7 +56,7 @@ import { AppUser, Organization, UserRole } from './models';
             <div class="max-h-56 overflow-y-auto rounded-xl border border-stone-200 divide-y divide-stone-100">
               @for (gift of data.gifts(); track gift.id) {
                 <label class="flex items-center gap-3 px-3.5 py-2 text-sm hover:bg-stone-50 cursor-pointer">
-                  <input type="checkbox" [checked]="orgGiftIds().includes(gift.id)" (change)="toggleGift(gift.id)" class="w-4 h-4 accent-brand-600" />
+                  <input type="checkbox" [checked]="orgGiftIds().includes(gift.id)" (change)="toggleGift(gift.id)" class="w-4 h-4 accent-theme-600" />
                   <span class="truncate">{{ gift.title }}</span>
                   <span class="mr-auto text-xs text-stone-400 shrink-0">₪{{ gift.price }}</span>
                 </label>
