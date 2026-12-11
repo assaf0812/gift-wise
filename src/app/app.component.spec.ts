@@ -59,13 +59,21 @@ class FakeDataService implements PublicApi<DataService> {
 
 describe('AppComponent', () => {
   let data: FakeDataService;
+  let savedTheme: string | null;
 
   beforeEach(async () => {
+    savedTheme = localStorage.getItem('theme');
+    localStorage.removeItem('theme');
     await TestBed.configureTestingModule({
       declarations: [App, LoginComponent, OrgAdminComponent],
       providers: [{ provide: DataService, useClass: FakeDataService }]
     }).compileComponents();
     data = TestBed.inject(DataService) as unknown as FakeDataService;
+  });
+
+  afterEach(() => {
+    if (savedTheme === null) localStorage.removeItem('theme');
+    else localStorage.setItem('theme', savedTheme);
   });
 
   const render = () => {
@@ -78,6 +86,62 @@ describe('AppComponent', () => {
     const { element } = render();
     expect(element.querySelector('header')?.textContent).toContain('GIFTWISE');
     expect(element.querySelectorAll('article.gift-card').length).toBe(DEFAULT_GIFTS.length);
+  });
+
+  it('toggles the full palette to red and gold and restores the original green appearance', () => {
+    const { fixture, element } = render();
+    const toggle = element.querySelector<HTMLButtonElement>('[aria-label="ערכת צבע אדום וזהב"]')!;
+    const primary = element.querySelector<HTMLElement>('.bg-theme-600')!;
+    const accent = element.querySelector<HTMLElement>('.bg-accent-400')!;
+    const surface = element.querySelector<HTMLElement>('.bg-white\\/90')!;
+    const glow = element.querySelector<HTMLElement>('.bg-theme-300\\/45')!;
+    const visual = element.querySelector<HTMLElement>('article.gift-card [style]')!;
+    const original = {
+      primary: getComputedStyle(primary).backgroundColor,
+      accent: getComputedStyle(accent).backgroundColor,
+      surface: getComputedStyle(surface).backgroundColor,
+      gradient: getComputedStyle(visual).backgroundImage
+    };
+    expect(original.primary).toBe('rgb(6, 128, 90)');
+    toggle.click();
+    fixture.detectChanges();
+
+    expect(toggle.getAttribute('aria-pressed')).toBe('true');
+    expect(localStorage.getItem('theme')).toBe('red');
+    expect(getComputedStyle(primary).backgroundColor).toBe('rgb(195, 24, 45)');
+    expect(getComputedStyle(accent).backgroundColor).toBe('rgb(230, 185, 70)');
+    expect(getComputedStyle(surface).backgroundColor).toBe('rgba(255, 252, 249, 0.9)');
+    expect(getComputedStyle(glow).backgroundColor).toBe('rgba(253, 164, 175, 0.45)');
+    expect(getComputedStyle(visual).backgroundImage).toContain('rgb(195, 24, 45)');
+    expect(getComputedStyle(element.querySelector('h1 .bg-clip-text')!).backgroundImage).toContain('rgb(230, 185, 70)');
+
+    toggle.click();
+    fixture.detectChanges();
+    expect(toggle.getAttribute('aria-pressed')).toBe('false');
+    expect(getComputedStyle(primary).backgroundColor).toBe(original.primary);
+    expect(getComputedStyle(accent).backgroundColor).toBe(original.accent);
+    expect(getComputedStyle(surface).backgroundColor).toBe(original.surface);
+    expect(getComputedStyle(visual).backgroundImage).toBe(original.gradient);
+  });
+
+  it('loads the saved red palette on login and applies it to management forms without recoloring photos', () => {
+    localStorage.setItem('theme', 'red');
+    data.status.set('signed-out');
+    const { app, fixture, element } = render();
+    expect(element.getAttribute('data-theme')).toBe('red');
+    expect(getComputedStyle(element.querySelector('app-login .bg-page')!).backgroundColor).toBe('rgb(255, 247, 244)');
+    expect(getComputedStyle(element.querySelector('app-login button[type="submit"]')!).backgroundColor).toBe('rgb(195, 24, 45)');
+
+    data.status.set('ready');
+    data.organizations.set([ACME]);
+    data.gifts.update(list => [{ ...list[0], imageUrl: ACME.logoUrl }, ...list.slice(1)]);
+    app.openAdminPanel('orgs');
+    fixture.detectChanges();
+    const checkbox = element.querySelector('app-org-admin input[type="checkbox"]')!;
+    expect(getComputedStyle(checkbox).accentColor).toBe('rgb(195, 24, 45)');
+    expect(getComputedStyle(element.querySelector('app-org-admin button[type="submit"]')!).backgroundColor).toBe('rgb(195, 24, 45)');
+    expect(element.querySelector('article.gift-card img')?.getAttribute('src')).toBe(ACME.logoUrl!);
+    expect(getComputedStyle(element.querySelector('article.gift-card img')!).filter).toBe('none');
   });
 
   it('should render an SVG icon inside every gift card', () => {

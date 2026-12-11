@@ -10,14 +10,15 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
 
 @Component({
   selector: 'app-root',
+  host: { '[attr.data-theme]': 'theme()' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [`
     :host {
       display: block;
       font-family: 'Rubik', system-ui, sans-serif;
       direction: rtl;
-      background: #f4f7f1;
-      color: #0c0a09;
+      background: rgb(var(--page));
+      color: rgb(var(--stone-950, 12 10 9));
       min-height: 100vh;
     }
 
@@ -33,7 +34,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
 
     .gift-card:hover {
       transform: translateY(-6px);
-      box-shadow: 0 2px 4px rgba(12, 10, 9, 0.04), 0 30px 50px -22px rgba(6, 128, 90, 0.4);
+      box-shadow: 0 2px 4px rgba(12, 10, 9, 0.04), 0 30px 50px -22px rgb(var(--card-hover) / 0.4);
     }
 
     .card-visual-zoom {
@@ -102,7 +103,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
     @if (data.status() !== 'ready') {
       <app-login />
     } @else {
-      <div dir="rtl" class="min-h-screen flex flex-col bg-[#f4f7f1] text-stone-800 selection:bg-theme-100 selection:text-theme-900" [attr.data-theme]="theme()">
+      <div dir="rtl" class="min-h-screen flex flex-col bg-page text-stone-800 selection:bg-theme-100 selection:text-theme-900">
 
       <!-- Premium storefront promise strip -->
       <div class="bg-theme-950 text-theme-100">
@@ -133,11 +134,13 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
                 (click)="toggleTheme()"
                 class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-theme-700 hover:bg-theme-600 text-white text-xs font-semibold shadow-xs transition-all cursor-pointer"
                 title="החלף צבע ערכה"
+                aria-label="ערכת צבע אדום וזהב"
+                [attr.aria-pressed]="theme() === 'red'"
               >
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01" />
                 </svg>
-                <span class="hidden sm:inline">{{ theme() === 'red' ? 'אדום' : 'ירוק' }}</span>
+                <span class="hidden sm:inline">{{ theme() === 'red' ? 'אדום וזהב' : 'ירוק' }}</span>
               </button>
 
               <button
@@ -274,7 +277,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
               <div class="pointer-events-none absolute -top-28 -right-24 w-[440px] h-[440px] rounded-full bg-accent-300/50 blur-3xl"></div>
               <div class="pointer-events-none absolute top-24 -left-36 w-[480px] h-[480px] rounded-full bg-theme-300/45 blur-3xl"></div>
               <div class="pointer-events-none absolute -bottom-24 right-1/3 w-[380px] h-[380px] rounded-full bg-teal-200/50 blur-3xl"></div>
-              <div class="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#f4f7f1] to-transparent"></div>
+              <div class="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-page to-transparent"></div>
 
               <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div class="grid grid-cols-1 lg:grid-cols-[1.1fr_0.9fr] items-center gap-10 lg:gap-12">
@@ -364,7 +367,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
                         (click)="openGiftDetails(featured)"
                         [attr.aria-label]="'צפה בפרטים המלאים של ' + featured.title"
                         class="float-slow absolute top-4 right-10 w-[70%] h-[360px] rounded-[36px] p-7 text-white text-right shadow-2xl shadow-theme-950/25 overflow-hidden -rotate-2 hover:rotate-0 transition-transform duration-500 cursor-pointer"
-                        [style.background]="featured.gradient"
+                        [style.background]="giftBackground(featured)"
                       >
                         @if (featured.imageUrl) {
                           <img [src]="featured.imageUrl" alt="" class="absolute inset-0 w-full h-full object-cover" />
@@ -501,7 +504,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
                       class="gift-card rise group bg-white p-2 flex flex-col cursor-pointer ring-1 ring-stone-900/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-theme-500 relative"
                     >
                       <!-- Card Visual Header -->
-                      <div class="relative h-44 sm:h-48 rounded-[20px] overflow-hidden flex items-center justify-center" [style.background]="gift.gradient">
+                      <div class="relative h-44 sm:h-48 rounded-[20px] overflow-hidden flex items-center justify-center" [style.background]="giftBackground(gift)">
 
                         @if (gift.imageUrl) {
                           <!-- Uploaded Product Image -->
@@ -651,7 +654,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
               <div class="grid grid-cols-1 lg:grid-cols-12">
                 
                 <!-- Right Visual Showcase Column -->
-                <div class="lg:col-span-5 relative min-h-[300px] lg:min-h-full flex flex-col justify-between p-8 text-white overflow-hidden" [style.background]="gift.gradient">
+                <div class="lg:col-span-5 relative min-h-[300px] lg:min-h-full flex flex-col justify-between p-8 text-white overflow-hidden" [style.background]="giftBackground(gift)">
                   @if (gift.imageUrl) {
                     <img [src]="gift.imageUrl" [alt]="gift.title" class="absolute inset-0 w-full h-full object-cover" />
                     <div class="absolute inset-0 bg-gradient-to-b from-black/45 via-black/10 to-black/60"></div>
@@ -820,7 +823,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
                       (click)="openGiftDetails(rel)"
                       class="gift-card bg-white rounded-2xl border border-stone-200/80 overflow-hidden cursor-pointer flex flex-col justify-between"
                     >
-                      <div class="h-32 flex items-center justify-center relative overflow-hidden" [style.background]="rel.gradient">
+                      <div class="h-32 flex items-center justify-center relative overflow-hidden" [style.background]="giftBackground(rel)">
                         @if (rel.imageUrl) {
                           <img [src]="rel.imageUrl" alt="" loading="lazy" class="card-photo absolute inset-0 w-full h-full object-cover" />
                         } @else {
@@ -873,7 +876,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
                   @for (item of wishlistedGifts(); track item.id) {
                     <div class="p-3.5 rounded-2xl border border-stone-200/80 bg-stone-50/70 flex items-center justify-between gap-3">
                       <div class="flex items-center gap-3 min-w-0 cursor-pointer" (click)="openGiftFromWishlist(item)">
-                        <div class="w-12 h-12 rounded-xl overflow-hidden flex items-center justify-center text-white shrink-0" [style.background]="item.gradient">
+                        <div class="w-12 h-12 rounded-xl overflow-hidden flex items-center justify-center text-white shrink-0" [style.background]="giftBackground(item)">
                           @if (item.imageUrl) {
                             <img [src]="item.imageUrl" alt="" class="w-full h-full object-cover" />
                           } @else {
@@ -1426,7 +1429,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
                             <tr class="hover:bg-stone-50/70 transition-colors">
                               <td class="py-3 px-4">
                                 <div class="flex items-center gap-3">
-                                  <div class="w-9 h-9 rounded-lg overflow-hidden flex items-center justify-center text-white shrink-0" [style.background]="item.gradient">
+                                  <div class="w-9 h-9 rounded-lg overflow-hidden flex items-center justify-center text-white shrink-0" [style.background]="giftBackground(item)">
                                     @if (item.imageUrl) {
                                       <img [src]="item.imageUrl" alt="" class="w-full h-full object-cover" />
                                     } @else {
@@ -1586,6 +1589,11 @@ export class App {
     if (typeof localStorage !== 'undefined') {
       localStorage.setItem('theme', newTheme);
     }
+
+  }
+
+  giftBackground(gift: Gift): string {
+    return this.theme() === 'red' ? 'var(--gift-gradient)' : gift.gradient;
   }
   isSaving = signal<boolean>(false);
 

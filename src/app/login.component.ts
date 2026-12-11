@@ -7,7 +7,7 @@ import { DataService, describeError } from './data.service';
   selector: 'app-login',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div dir="rtl" class="relative min-h-screen overflow-hidden bg-[#f4f7f1] text-stone-800 flex items-center justify-center px-4 py-10">
+    <div dir="rtl" class="relative min-h-screen overflow-hidden bg-page text-stone-800 flex items-center justify-center px-4 py-10">
       <div class="pointer-events-none absolute -top-28 -right-24 w-[440px] h-[440px] rounded-full bg-accent-300/50 blur-3xl"></div>
       <div class="pointer-events-none absolute top-1/3 -left-36 w-[480px] h-[480px] rounded-full bg-theme-300/45 blur-3xl"></div>
       <div class="pointer-events-none absolute -bottom-32 right-1/4 w-[380px] h-[380px] rounded-full bg-teal-200/50 blur-3xl"></div>

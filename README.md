@@ -2,6 +2,12 @@
 
 This project uses Angular CLI 17 and Tailwind CSS 3.
 
+## Color themes
+
+The management banner's color toggle switches between the original green theme and a red-primary, gold-secondary theme. The choice is saved in this browser and applies to the storefront, login, product views and management dialogs, including hover/focus states. Product fallback backgrounds follow the theme; uploaded photos, company logos and the gift editor's saved color swatches remain unchanged.
+
+Theme colors are CSS variables in `src/styles.css`, exposed through Tailwind palettes in `tailwind.config.js` so opacity and interaction variants work consistently.
+
 ## Accounts, organizations and data
 
 Data lives in Firebase: Authentication (email and password) for sign-in, and Firestore for organizations, users and gifts.
