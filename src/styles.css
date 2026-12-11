@@ -125,4 +125,73 @@
   [data-theme="red"] .hover\:bg-theme-500:hover {
     background-image: linear-gradient(106deg, #ff003c, #d10031 107%);
   }
+
+  /* Red theme: Transform the entire app - override all backgrounds to gold */
+  [data-theme="red"] {
+    /* Main background color */
+    background-color: #fefce8 !important; /* Gold light */
+  }
+
+  /* Override white backgrounds to gold in red theme */
+  [data-theme="red"] .bg-white,
+  [data-theme="red"] .bg-white\/75,
+  [data-theme="red"] .bg-white\/80,
+  [data-theme="red"] .bg-white\/90 {
+    background-color: #fef9c3 !important; /* Gold lighter */
+  }
+
+  /* Override stone backgrounds to gold in red theme */
+  [data-theme="red"] .bg-stone-50,
+  [data-theme="red"] .bg-\[#f4f7f1\] {
+    background-color: #fef3c7 !important; /* Gold */
+  }
+
+  [data-theme="red"] .bg-stone-100 {
+    background-color: #fde68a !important; /* Gold medium */
+  }
+
+  [data-theme="red"] .bg-stone-900 {
+    background-color: #991b1b !important; /* Red dark */
+  }
+
+  /* Override emerald/green colors to red in red theme */
+  [data-theme="red"] .bg-emerald-500\/20 {
+    background-color: rgba(220, 38, 38, 0.2) !important;
+  }
+
+  [data-theme="red"] .border-emerald-400\/40 {
+    border-color: rgba(239, 68, 68, 0.4) !important;
+  }
+
+  [data-theme="red"] .text-emerald-300 {
+    color: #fca5a5 !important; /* Red light text */
+  }
+
+  [data-theme="red"] .bg-emerald-400 {
+    background-color: #ef4444 !important; /* Red */
+  }
+
+  /* Override accent colors to gold */
+  [data-theme="red"] .bg-accent-400 {
+    background-color: #fbbf24 !important; /* Gold */
+  }
+
+  /* Card and border colors */
+  [data-theme="red"] .ring-stone-200,
+  [data-theme="red"] .border-stone-200 {
+    border-color: #fde68a !important; /* Gold border */
+  }
+
+  /* Hover states for buttons */
+  [data-theme="red"] .hover\:bg-stone-50:hover {
+    background-color: #fef3c7 !important;
+  }
+
+  [data-theme="red"] .hover\:bg-stone-100:hover {
+    background-color: #fde68a !important;
+  }
+
+  [data-theme="red"] .hover\:bg-stone-200:hover {
+    background-color: #fcd34d !important;
+  }
 }
