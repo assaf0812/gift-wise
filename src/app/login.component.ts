@@ -14,7 +14,7 @@ import { DataService, describeError } from './data.service';
 
       <div class="relative w-full max-w-md">
         <div class="flex items-center justify-center gap-2.5 mb-6">
-          <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 flex items-center justify-center text-white shadow-md shadow-brand-600/30">
+          <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-theme-500 to-theme-700 flex items-center justify-center text-white shadow-md shadow-theme-600/30">
             <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7" />
             </svg>
@@ -22,7 +22,7 @@ import { DataService, describeError } from './data.service';
           <span class="text-2xl font-black tracking-tight text-stone-950">GIFT<span class="text-brand-600">WISE</span></span>
         </div>
 
-        <div class="rounded-[28px] bg-white/85 backdrop-blur-xl border border-white shadow-2xl shadow-brand-950/10 ring-1 ring-stone-900/5 p-7 sm:p-8">
+        <div class="rounded-[28px] bg-white/85 backdrop-blur-xl border border-white shadow-2xl shadow-theme-950/10 ring-1 ring-stone-900/5 p-7 sm:p-8">
           @switch (data.status()) {
             @case ('loading') {
               <div class="flex flex-col items-center gap-4 py-8" role="status">
@@ -58,22 +58,22 @@ import { DataService, describeError } from './data.service';
                 <div>
                   <label for="setupName" class="block text-xs font-bold text-stone-700 mb-1.5">שם מלא</label>
                   <input id="setupName" type="text" autocomplete="name" [value]="displayName()" (input)="displayName.set($any($event.target).value)"
-                    class="w-full px-4 py-3 rounded-2xl bg-stone-50 ring-1 ring-stone-200 focus:bg-white text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
+                    class="w-full px-4 py-3 rounded-2xl bg-stone-50 ring-1 ring-stone-200 focus:bg-white text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-theme-500/40" />
                 </div>
                 <div>
                   <label for="setupEmail" class="block text-xs font-bold text-stone-700 mb-1.5">אימייל</label>
                   <input id="setupEmail" type="email" dir="ltr" autocomplete="username" [value]="email()" (input)="email.set($any($event.target).value)"
-                    class="w-full px-4 py-3 rounded-2xl bg-stone-50 ring-1 ring-stone-200 focus:bg-white text-sm text-stone-900 text-left focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
+                    class="w-full px-4 py-3 rounded-2xl bg-stone-50 ring-1 ring-stone-200 focus:bg-white text-sm text-stone-900 text-left focus:outline-none focus:ring-2 focus:ring-theme-500/40" />
                 </div>
                 <div>
                   <label for="setupPassword" class="block text-xs font-bold text-stone-700 mb-1.5">סיסמה (לפחות 6 תווים)</label>
                   <input id="setupPassword" type="password" dir="ltr" autocomplete="new-password" [value]="password()" (input)="password.set($any($event.target).value)"
-                    class="w-full px-4 py-3 rounded-2xl bg-stone-50 ring-1 ring-stone-200 focus:bg-white text-sm text-stone-900 text-left focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
+                    class="w-full px-4 py-3 rounded-2xl bg-stone-50 ring-1 ring-stone-200 focus:bg-white text-sm text-stone-900 text-left focus:outline-none focus:ring-2 focus:ring-theme-500/40" />
                 </div>
                 @if (error()) {
                   <p class="text-xs font-semibold text-rose-600" role="alert">{{ error() }}</p>
                 }
-                <button type="submit" [disabled]="busy()" class="w-full py-3 rounded-full bg-brand-600 hover:bg-brand-700 disabled:opacity-60 text-white text-sm font-bold shadow-lg shadow-brand-600/25 transition-colors cursor-pointer">
+                <button type="submit" [disabled]="busy()" class="w-full py-3 rounded-full bg-brand-600 hover:bg-brand-700 disabled:opacity-60 text-white text-sm font-bold shadow-lg shadow-theme-600/25 transition-colors cursor-pointer">
                   {{ busy() ? 'מקים את המערכת...' : 'יצירת מנהל והקמת המערכת' }}
                 </button>
               </form>
@@ -97,12 +97,12 @@ import { DataService, describeError } from './data.service';
                 <div>
                   <label for="loginEmail" class="block text-xs font-bold text-stone-700 mb-1.5">אימייל</label>
                   <input id="loginEmail" type="email" dir="ltr" autocomplete="username" [value]="email()" (input)="email.set($any($event.target).value)"
-                    class="w-full px-4 py-3 rounded-2xl bg-stone-50 ring-1 ring-stone-200 focus:bg-white text-sm text-stone-900 text-left focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
+                    class="w-full px-4 py-3 rounded-2xl bg-stone-50 ring-1 ring-stone-200 focus:bg-white text-sm text-stone-900 text-left focus:outline-none focus:ring-2 focus:ring-theme-500/40" />
                 </div>
                 <div>
                   <label for="loginPassword" class="block text-xs font-bold text-stone-700 mb-1.5">סיסמה</label>
                   <input id="loginPassword" type="password" dir="ltr" autocomplete="current-password" [value]="password()" (input)="password.set($any($event.target).value)"
-                    class="w-full px-4 py-3 rounded-2xl bg-stone-50 ring-1 ring-stone-200 focus:bg-white text-sm text-stone-900 text-left focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
+                    class="w-full px-4 py-3 rounded-2xl bg-stone-50 ring-1 ring-stone-200 focus:bg-white text-sm text-stone-900 text-left focus:outline-none focus:ring-2 focus:ring-theme-500/40" />
                 </div>
                 @if (error()) {
                   <p class="text-xs font-semibold text-rose-600" role="alert">{{ error() }}</p>
@@ -110,7 +110,7 @@ import { DataService, describeError } from './data.service';
                 @if (info()) {
                   <p class="text-xs font-semibold text-brand-700" role="status">{{ info() }}</p>
                 }
-                <button type="submit" [disabled]="busy()" class="w-full py-3 rounded-full bg-brand-600 hover:bg-brand-700 disabled:opacity-60 text-white text-sm font-bold shadow-lg shadow-brand-600/25 transition-colors cursor-pointer">
+                <button type="submit" [disabled]="busy()" class="w-full py-3 rounded-full bg-brand-600 hover:bg-brand-700 disabled:opacity-60 text-white text-sm font-bold shadow-lg shadow-theme-600/25 transition-colors cursor-pointer">
                   {{ busy() ? 'מתחבר...' : 'כניסה' }}
                 </button>
               </form>

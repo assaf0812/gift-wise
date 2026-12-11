@@ -18,7 +18,7 @@ import { AppUser, Organization, UserRole } from './models';
           <div>
             <label for="orgName" class="block text-xs font-bold text-stone-700 mb-1">שם החברה / הארגון *</label>
             <input id="orgName" type="text" [value]="orgName()" (input)="orgName.set($any($event.target).value)"
-              class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30" />
+              class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-theme-500/30" />
           </div>
 
           <div>
@@ -32,7 +32,7 @@ import { AppUser, Organization, UserRole } from './models';
                 }
               </div>
               <div class="flex flex-wrap items-center gap-2">
-                <label class="px-3.5 py-2 rounded-xl bg-stone-900 hover:bg-theme-700 text-white text-xs font-bold cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-brand-500 focus-within:ring-offset-2">
+                <label class="px-3.5 py-2 rounded-xl bg-stone-900 hover:bg-theme-700 text-white text-xs font-bold cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-theme-500 focus-within:ring-offset-2">
                   <span>{{ orgLogoUrl() ? 'החלפת לוגו' : 'העלאת לוגו' }}</span>
                   <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" (change)="onLogoSelected($event)" class="sr-only" />
                 </label>
@@ -130,39 +130,39 @@ import { AppUser, Organization, UserRole } from './models';
             <div>
               <label for="userName" class="block text-xs font-bold text-stone-700 mb-1">שם מלא *</label>
               <input id="userName" type="text" [value]="userName()" (input)="userName.set($any($event.target).value)"
-                class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30" />
+                class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-theme-500/30" />
             </div>
             <div>
               <label for="userEmail" class="block text-xs font-bold text-stone-700 mb-1">אימייל *</label>
               <input id="userEmail" type="email" dir="ltr" autocomplete="off" [disabled]="!!editingUserId()" [value]="userEmail()" (input)="userEmail.set($any($event.target).value)"
-                class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm text-left focus:outline-none focus:ring-2 focus:ring-brand-500/30" />
+                class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm text-left focus:outline-none focus:ring-2 focus:ring-theme-500/30" />
             </div>
             @if (!restoringUser() && !editingUserId()) {
               <div>
                 <label for="userPassword" class="block text-xs font-bold text-stone-700 mb-1">סיסמה ראשונית * (לפחות 6 תווים)</label>
                 <input id="userPassword" type="password" dir="ltr" autocomplete="new-password" [value]="userPassword()" (input)="userPassword.set($any($event.target).value)"
-                  class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm text-left focus:outline-none focus:ring-2 focus:ring-brand-500/30" />
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm text-left focus:outline-none focus:ring-2 focus:ring-theme-500/30" />
               </div>
             }
             <div>
               <label for="userId" class="block text-xs font-bold text-stone-700 mb-1">תעודת זהות</label>
               <input id="userId" type="text" [value]="userId()" (input)="userId.set($any($event.target).value)"
-                class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30" />
+                class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-theme-500/30" />
             </div>
             <div>
               <label for="userBirthday" class="block text-xs font-bold text-stone-700 mb-1">תאריך לידה</label>
               <input id="userBirthday" type="date" [value]="userBirthday()" (input)="userBirthday.set($any($event.target).value)"
-                class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30" />
+                class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-theme-500/30" />
             </div>
             <div>
               <label for="userAmount" class="block text-xs font-bold text-stone-700 mb-1">תקציב (₪)</label>
               <input id="userAmount" type="number" min="0" step="1" [value]="userAmount()" (input)="userAmount.set($any($event.target).value)"
-                class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30" />
+                class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-theme-500/30" />
             </div>
             <div>
               <label for="userRole" class="block text-xs font-bold text-stone-700 mb-1">תפקיד</label>
               <select id="userRole" [value]="userRole()" (change)="userRole.set($any($event.target).value)"
-                class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/30">
+                class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-theme-500/30">
                 <option value="user">משתמש ארגון</option>
                 <option value="org-manager">מנהל ארגון</option>
                 @if (data.isManager()) {
@@ -174,7 +174,7 @@ import { AppUser, Organization, UserRole } from './models';
               <div>
                 <label for="userOrg" class="block text-xs font-bold text-stone-700 mb-1">ארגון *</label>
                 <select id="userOrg" [disabled]="!data.isManager()" [value]="effectiveOrgId()" (change)="userOrgId.set($any($event.target).value)"
-                  class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/30">
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-theme-500/30">
                   <option value="">בחרו ארגון</option>
                   @for (org of data.organizations(); track org.id) {
                     <option [value]="org.id" [selected]="effectiveOrgId() === org.id">{{ org.name }}</option>
@@ -273,7 +273,7 @@ import { AppUser, Organization, UserRole } from './models';
                     <td class="py-3 px-4">
                       @if (user.role !== 'manager' && data.isManager()) {
                         <select [attr.aria-label]="'ארגון עבור ' + user.email" (change)="assignOrganization(user, $any($event.target).value)"
-                          class="px-3 py-1.5 rounded-lg border border-stone-200 text-xs font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/30">
+                          class="px-3 py-1.5 rounded-lg border border-stone-200 text-xs font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-theme-500/30">
                           <option value="" disabled [selected]="!user.orgId">בחרו ארגון</option>
                           @for (org of data.organizations(); track org.id) {
                             <option [value]="org.id" [selected]="user.orgId === org.id">{{ org.name }}</option>

@@ -62,9 +62,29 @@
   /* Border colors */
   .border-theme-100 { border-color: rgb(var(--theme-100)); }
   .border-theme-200 { border-color: rgb(var(--theme-200)); }
+  .border-theme-300 { border-color: rgb(var(--theme-300)); }
   .border-theme-400 { border-color: rgb(var(--theme-400)); }
   .border-theme-500 { border-color: rgb(var(--theme-500)); }
   .border-theme-600 { border-color: rgb(var(--theme-600)); }
+
+  /* Ring colors */
+  .ring-theme-200 { --tw-ring-color: rgb(var(--theme-200)); }
+  .ring-theme-300 { --tw-ring-color: rgb(var(--theme-300)); }
+  .ring-theme-500 { --tw-ring-color: rgb(var(--theme-500)); }
+  .ring-theme-600 { --tw-ring-color: rgb(var(--theme-600)); }
+
+  /* Shadow colors */
+  .shadow-theme-600\/25 { --tw-shadow-color: rgb(var(--theme-600) / 0.25); --tw-shadow: var(--tw-shadow-colored); }
+  .shadow-theme-600\/30 { --tw-shadow-color: rgb(var(--theme-600) / 0.3); --tw-shadow: var(--tw-shadow-colored); }
+  .shadow-theme-950\/10 { --tw-shadow-color: rgb(var(--theme-950) / 0.1); --tw-shadow: var(--tw-shadow-colored); }
+  .shadow-theme-950\/25 { --tw-shadow-color: rgb(var(--theme-950) / 0.25); --tw-shadow: var(--tw-shadow-colored); }
+  .shadow-theme-950\/\[0\.07\] { --tw-shadow-color: rgb(var(--theme-950) / 0.07); --tw-shadow: var(--tw-shadow-colored); }
+
+  /* Gradient from/to/via */
+  .from-theme-500 { --tw-gradient-from: rgb(var(--theme-500)); --tw-gradient-to: rgb(var(--theme-500) / 0); --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to); }
+  .from-theme-700 { --tw-gradient-from: rgb(var(--theme-700)); --tw-gradient-to: rgb(var(--theme-700) / 0); --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to); }
+  .to-theme-700 { --tw-gradient-to: rgb(var(--theme-700)); }
+  .via-theme-500 { --tw-gradient-to: rgb(var(--theme-500) / 0);  --tw-gradient-stops: var(--tw-gradient-from), rgb(var(--theme-500)), var(--tw-gradient-to); }
 
   /* Hover states */
   .hover\:bg-theme-50:hover { background-color: rgb(var(--theme-50)); }
@@ -74,6 +94,12 @@
   .hover\:bg-theme-700:hover { background-color: rgb(var(--theme-700)); }
   .hover\:bg-theme-800:hover { background-color: rgb(var(--theme-800)); }
   .hover\:text-theme-900:hover { color: rgb(var(--theme-900)); }
+  .hover\:ring-theme-300:hover { --tw-ring-color: rgb(var(--theme-300)); }
+
+  /* Focus states */
+  .focus\:ring-theme-500\/30:focus { --tw-ring-color: rgb(var(--theme-500) / 0.3); }
+  .focus\:ring-theme-500\/40:focus { --tw-ring-color: rgb(var(--theme-500) / 0.4); }
+  .focus-visible\:ring-theme-500:focus-visible { --tw-ring-color: rgb(var(--theme-500)); }
 
   /* Selection colors */
   .selection\:bg-theme-100::selection { background-color: rgb(var(--theme-100)); }
