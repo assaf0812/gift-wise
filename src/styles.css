@@ -19,19 +19,19 @@
     --theme-950: 2 36 27;
   }
 
-  /* Red theme */
+  /* Red theme with gold backgrounds */
   :root[data-theme="red"] {
-    --theme-50: 254 242 242;
-    --theme-100: 254 226 226;
-    --theme-200: 254 202 202;
-    --theme-300: 252 165 165;
-    --theme-400: 248 113 113;
-    --theme-500: 239 68 68;
-    --theme-600: 220 38 38;
-    --theme-700: 209 0 49;
-    --theme-800: 153 27 27;
-    --theme-900: 127 29 29;
-    --theme-950: 255 0 60;
+    --theme-50: 254 252 232;     /* Gold light background */
+    --theme-100: 254 249 195;    /* Gold lighter */
+    --theme-200: 254 240 138;    /* Gold light */
+    --theme-300: 253 224 71;     /* Gold medium */
+    --theme-400: 250 204 21;     /* Gold */
+    --theme-500: 239 68 68;      /* Red accent */
+    --theme-600: 220 38 38;      /* Red primary */
+    --theme-700: 209 0 49;       /* Red dark */
+    --theme-800: 153 27 27;      /* Red darker */
+    --theme-900: 127 29 29;      /* Red very dark */
+    --theme-950: 255 0 60;       /* Red intense */
   }
 }
 
@@ -78,4 +78,20 @@
   /* Selection colors */
   .selection\:bg-theme-100::selection { background-color: rgb(var(--theme-100)); }
   .selection\:text-theme-900::selection { color: rgb(var(--theme-900)); }
+
+  /* Red theme specific gradient buttons */
+  [data-theme="red"] .bg-theme-600 {
+    background-image: linear-gradient(106deg, #ff003c, #d10031 107%);
+    box-shadow: 4px 4px 10px rgba(0, 0, 0, 0.16);
+    border: solid 2px #d31242;
+  }
+
+  [data-theme="red"] .bg-theme-700 {
+    background-image: linear-gradient(106deg, #d10031, #991b1b 107%);
+  }
+
+  [data-theme="red"] .hover\:bg-theme-700:hover {
+    background-image: linear-gradient(106deg, #ff003c, #d10031 107%);
+    box-shadow: 4px 4px 12px rgba(0, 0, 0, 0.2);
+  }
 }
