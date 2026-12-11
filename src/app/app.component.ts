@@ -1344,8 +1344,8 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
                     <p class="text-xs text-stone-500 mb-4">או בחרו קובץ מהמחשב לטעינה מרוכזת של מתנות לקטלוג</p>
                     
                     <label class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs font-bold cursor-pointer transition-colors">
-                      <span>בחירת קובץ מהמחשב (.json / .csv)</span>
-                      <input type="file" accept=".json,.csv,text/csv,application/json" (change)="onFileSelected($event)" class="hidden" />
+                      <span>בחירת קובץ מהמחשב (.xlsx / .csv)</span>
+                      <input type="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" (change)="onFileSelected($event)" class="hidden" />
                     </label>
 
                     @if (bulkImportStatus()) {
@@ -1364,17 +1364,17 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
                     <div class="flex items-center gap-2.5">
                       <button
                         type="button"
+                        (click)="downloadSampleFile('xlsx')"
+                        class="px-4 py-2 rounded-xl border border-stone-200 hover:bg-stone-50 text-stone-700 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <span>⬇️ הורד קובץ לדוגמה (Excel)</span>
+                      </button>
+                      <button
+                        type="button"
                         (click)="downloadSampleFile('csv')"
                         class="px-4 py-2 rounded-xl border border-stone-200 hover:bg-stone-50 text-stone-700 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                       >
                         <span>⬇️ הורד קובץ לדוגמה (CSV)</span>
-                      </button>
-                      <button
-                        type="button"
-                        (click)="downloadSampleFile('json')"
-                        class="px-4 py-2 rounded-xl border border-stone-200 hover:bg-stone-50 text-stone-700 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <span>⬇️ הורד קובץ לדוגמה (JSON)</span>
                       </button>
                     </div>
                   </div>
@@ -2116,49 +2116,54 @@ export class App {
     }
   }
 
-  private processUploadedFile(file: File): void {
-    const reader = new FileReader();
-    reader.onload = async () => {
-      const content = String(reader.result || '').trim();
-      if (!content) {
-        this.bulkImportStatus.set('⚠️ הקובץ שנבחר ריק.');
+  private async processUploadedFile(file: File): Promise<void> {
+    this.bulkImportStatus.set('מעבד קובץ...');
+    const fileName = file.name.toLowerCase();
+
+    let imported: Gift[] = [];
+    try {
+      if (fileName.endsWith('.xlsx')) {
+        imported = await this.parseExcelGifts(file);
+      } else if (fileName.endsWith('.csv')) {
+        imported = await this.parseCsvGiftsFromFile(file);
+      } else {
+        this.bulkImportStatus.set('❌ פורמט קובץ לא נתמך. יש להעלות קובץ Excel (.xlsx) או CSV.');
         return;
       }
+    } catch {
+      this.bulkImportStatus.set('❌ שגיאה בקריאת הקובץ. ודאו שהמבנה תואם לקובץ הדוגמה.');
+      return;
+    }
 
-      let imported: Gift[] = [];
-      try {
-        if (file.name.toLowerCase().endsWith('.json') || content.startsWith('[') || content.startsWith('{')) {
-          imported = this.parseJsonGifts(content);
-        } else {
-          imported = this.parseCsvGifts(content);
-        }
-      } catch {
-        this.bulkImportStatus.set('❌ שגיאה בקריאת הקובץ. ודאו שהמבנה תואם לקובץ הדוגמה.');
-        return;
-      }
+    if (imported.length === 0) {
+      this.bulkImportStatus.set('⚠️ לא נמצאו שורות מתנה תקינות בקובץ.');
+      return;
+    }
 
-      if (imported.length === 0) {
-        this.bulkImportStatus.set('⚠️ לא נמצאו שורות מתנה תקינות בקובץ.');
-        return;
-      }
-
-      const saved = await this.persist(
-        () => this.data.addGifts(imported),
-        `נטענו בהצלחה ${imported.length} מתנות מהקובץ`
-      );
-      this.bulkImportStatus.set(
-        saved ? `✓ ייבוא הושלם: נוספו ${imported.length} מתנות חדשות לקטלוג!` : '❌ שמירת המתנות בשרת נכשלה. נסו שוב.'
-      );
-    };
-    reader.readAsText(file, 'UTF-8');
+    const saved = await this.persist(
+      () => this.data.addGifts(imported),
+      `נטענו בהצלחה ${imported.length} מתנות מהקובץ`
+    );
+    this.bulkImportStatus.set(
+      saved ? `✓ ייבוא הושלם: נוספו ${imported.length} מתנות חדשות לקטלוג!` : '❌ שמירת המתנות בשרת נכשלה. נסו שוב.'
+    );
   }
 
-  private parseJsonGifts(raw: string): Gift[] {
-    const data = JSON.parse(raw);
-    const arr = Array.isArray(data) ? data : [data];
-    return arr
-      .filter(item => item && (item.title || item.name))
+  private async parseExcelGifts(file: File): Promise<Gift[]> {
+    const XLSX = await import('xlsx');
+    const data = await file.arrayBuffer();
+    const workbook = XLSX.read(data, { type: 'array' });
+    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+    const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(firstSheet);
+
+    return rows
+      .filter(item => item && (item['title'] || item['name'] || item['שם']))
       .map((item, idx) => this.normalizeImportedRecord(item, idx));
+  }
+
+  private async parseCsvGiftsFromFile(file: File): Promise<Gift[]> {
+    const content = await file.text();
+    return this.parseCsvGifts(content);
   }
 
   private parseCsvGifts(raw: string): Gift[] {
@@ -2217,7 +2222,11 @@ export class App {
     };
   }
 
-  downloadSampleFile(type: 'csv' | 'json'): void {
+  downloadSampleFile(type: 'csv' | 'xlsx'): void {
+    if (type === 'xlsx') {
+      this.downloadGiftSampleExcel();
+      return;
+    }
     let content = '';
     let mime = '';
     let filename = '';
@@ -2230,31 +2239,6 @@ export class App {
       ].join('\n');
       mime = 'text/csv;charset=utf-8;';
       filename = 'giftwise-sample.csv';
-    } else {
-      content = JSON.stringify([
-        {
-          title: 'רמקול בלוטות׳ מעוצב RetroSound',
-          price: 320,
-          category: 'טכנולוגיה',
-          occasion: 'יום הולדת',
-          shortDescription: 'רמקול אלחוטי עוצמתי בעיצוב רטרו מעץ ואלומיניום.',
-          fullDescription: 'רמקול אלחוטי המשלב מראה וינטג׳ קלאסי עם טכנולוגיית שמע מתקדמת וסוללה ל-18 שעות.',
-          whatsIncluded: ['רמקול RetroSound', 'כבל טעינה USB-C', 'אריזת מתנה'],
-          suitableFor: ['חובבי מוזיקה', 'עיצוב הבית']
-        },
-        {
-          title: 'מארז שוקולד בוטיק בעבודת יד',
-          price: 195,
-          category: 'קולינריה',
-          occasion: 'תודה / חג',
-          shortDescription: '24 פרלינים משובחים במילויים מפתיעים באריזת מתנה.',
-          fullDescription: 'קולקציית פרלינים טריים משוקולד בלגי מריר וחלב עם אגוזי לוז, קרמל מלוח ונגיעות אספרסו.',
-          whatsIncluded: ['קופסת 24 פרלינים', 'גלויית ברכה מהודרת'],
-          suitableFor: ['מארחים', 'אוהבי מתוק']
-        }
-      ], null, 2);
-      mime = 'application/json;charset=utf-8;';
-      filename = 'giftwise-sample.json';
     }
 
     const blob = new Blob(['\uFEFF' + content], { type: mime });
@@ -2264,5 +2248,32 @@ export class App {
     link.download = filename;
     link.click();
     URL.revokeObjectURL(url);
+  }
+
+  private async downloadGiftSampleExcel(): Promise<void> {
+    const XLSX = await import('xlsx');
+    const sampleData = [
+      {
+        title: '\u05E8\u05DE\u05E7\u05D5\u05DC \u05D1\u05DC\u05D5\u05D8\u05D5\u05EA\u05F3 \u05DE\u05E2\u05D5\u05E6\u05D1 RetroSound',
+        price: 320,
+        category: '\u05D8\u05DB\u05E0\u05D5\u05DC\u05D5\u05D2\u05D9\u05D4',
+        occasion: '\u05D9\u05D5\u05DD \u05D4\u05D5\u05DC\u05D3\u05EA',
+        shortDescription: '\u05E8\u05DE\u05E7\u05D5\u05DC \u05D0\u05DC\u05D7\u05D5\u05D8\u05D9 \u05E2\u05D5\u05E6\u05DE\u05EA\u05D9 \u05D1\u05E2\u05D9\u05E6\u05D5\u05D1 \u05E8\u05D8\u05E8\u05D5 \u05DE\u05E2\u05E5 \u05D5\u05D0\u05DC\u05D5\u05DE\u05D9\u05E0\u05D9\u05D5\u05DD',
+        fullDescription: '\u05E8\u05DE\u05E7\u05D5\u05DC \u05D0\u05DC\u05D7\u05D5\u05D8\u05D9 \u05D4\u05DE\u05E9\u05DC\u05D1 \u05DE\u05E8\u05D0\u05D4 \u05D5\u05D9\u05E0\u05D8\u05D2\u05F3 \u05E7\u05DC\u05D0\u05E1\u05D9 \u05E2\u05DD \u05D8\u05DB\u05E0\u05D5\u05DC\u05D5\u05D2\u05D9\u05D9\u05EA \u05E9\u05DE\u05E2 \u05DE\u05EA\u05E7\u05D3\u05DE\u05EA \u05D5\u05E1\u05D5\u05DC\u05DC\u05D4 \u05DC-18 \u05E9\u05E2\u05D5\u05EA'
+      },
+      {
+        title: '\u05DE\u05D0\u05E8\u05D6 \u05E9\u05D5\u05E7\u05D5\u05DC\u05D3 \u05D1\u05D5\u05D8\u05D9\u05E7 \u05D1\u05E2\u05D1\u05D5\u05D3\u05EA \u05D9\u05D3',
+        price: 195,
+        category: '\u05E7\u05D5\u05DC\u05D9\u05E0\u05E8\u05D9\u05D4',
+        occasion: '\u05EA\u05D5\u05D3\u05D4 / \u05D7\u05D2',
+        shortDescription: '24 \u05E4\u05E8\u05DC\u05D9\u05E0\u05D9\u05DD \u05DE\u05E9\u05D5\u05D1\u05D7\u05D9\u05DD \u05D1\u05DE\u05D9\u05DC\u05D5\u05D9\u05D9\u05DD \u05DE\u05E4\u05EA\u05D9\u05E2\u05D9\u05DD \u05D1\u05D0\u05E8\u05D9\u05D6\u05EA \u05DE\u05EA\u05E0\u05D4',
+        fullDescription: '\u05E7\u05D5\u05DC\u05E7\u05E6\u05D9\u05D9\u05EA \u05E4\u05E8\u05DC\u05D9\u05E0\u05D9\u05DD \u05D8\u05E8\u05D9\u05D9\u05DD \u05DE\u05E9\u05D5\u05E7\u05D5\u05DC\u05D3 \u05D1\u05DC\u05D2\u05D9 \u05DE\u05E8\u05D9\u05E8 \u05D5\u05D7\u05DC\u05D1 \u05E2\u05DD \u05D0\u05D2\u05D5\u05D6\u05D9 \u05DC\u05D5\u05D6, \u05E7\u05E8\u05DE\u05DC \u05DE\u05DC\u05D5\u05D7 \u05D5\u05E0\u05D2\u05D9\u05E2\u05D5\u05EA \u05D0\u05E1\u05E4\u05E8\u05E1\u05D5'
+      }
+    ];
+
+    const worksheet = XLSX.utils.json_to_sheet(sampleData);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'Gifts');
+    XLSX.writeFile(workbook, 'giftwise-gifts-sample.xlsx');
   }
 }

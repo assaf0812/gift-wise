@@ -42,6 +42,9 @@ export interface NewUserInput {
   password: string;
   role: UserRole;
   orgId: string | null;
+  userId?: string;
+  birthday?: string;
+  amount?: number;
 }
 
 const EMULATOR_HOST = '127.0.0.1';
@@ -373,7 +376,10 @@ export class DataService {
       displayName: input.displayName.trim(),
       role: input.role,
       orgId: input.role === 'manager' ? null : input.orgId,
-      createdAt: removed?.createdAt ?? Date.now()
+      createdAt: removed?.createdAt ?? Date.now(),
+      userId: input.userId,
+      birthday: input.birthday,
+      amount: input.amount
     };
     const batch = writeBatch(this.db);
     batch.set(doc(this.db, 'users', uid), {
@@ -390,7 +396,7 @@ export class DataService {
     return user;
   }
 
-  async updateUser(uid: string, changes: Partial<Pick<AppUser, 'displayName' | 'role' | 'orgId'>>): Promise<void> {
+  async updateUser(uid: string, changes: Partial<Pick<AppUser, 'displayName' | 'role' | 'orgId' | 'userId' | 'birthday' | 'amount'>>): Promise<void> {
     const user = this.users().find(user => user.uid === uid);
     if (!user) throw new Error('user-profile-not-found');
     this.assertCanManageUser(user);

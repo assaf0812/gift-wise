@@ -40,6 +40,9 @@ export interface AppUser {
   role: UserRole;
   orgId: string | null;
   createdAt: number;
+  userId?: string; // User ID number
+  birthday?: string; // Birthday in YYYY-MM-DD format
+  amount?: number; // Amount/budget allocated
 }
 
 const text = (value: unknown, fallback = ''): string => (typeof value === 'string' ? value : fallback);
@@ -99,6 +102,10 @@ export function normalizeUser(uid: string, input: object): AppUser {
     displayName: text(raw['displayName']),
     role: raw['role'] === 'manager' || raw['role'] === 'org-manager' ? raw['role'] : 'user',
     orgId: text(raw['orgId']) || null,
-    createdAt: num(raw['createdAt'], 0)
+    createdAt: num(raw['createdAt'], 0),
+    userId: text(raw['userId']) || undefined,
+    birthday: text(raw['birthday']) || undefined,
+    amount: raw['amount'] !== undefined && raw['amount'] !== null && raw['amount'] !== ''
+      ? num(raw['amount'], 0) : undefined
   };
 }

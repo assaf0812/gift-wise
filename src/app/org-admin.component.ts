@@ -145,6 +145,21 @@ import { AppUser, Organization, UserRole } from './models';
               </div>
             }
             <div>
+              <label for="userId" class="block text-xs font-bold text-stone-700 mb-1">תעודת זהות</label>
+              <input id="userId" type="text" [value]="userId()" (input)="userId.set($any($event.target).value)"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30" />
+            </div>
+            <div>
+              <label for="userBirthday" class="block text-xs font-bold text-stone-700 mb-1">תאריך לידה</label>
+              <input id="userBirthday" type="date" [value]="userBirthday()" (input)="userBirthday.set($any($event.target).value)"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30" />
+            </div>
+            <div>
+              <label for="userAmount" class="block text-xs font-bold text-stone-700 mb-1">תקציב (₪)</label>
+              <input id="userAmount" type="number" min="0" step="1" [value]="userAmount()" (input)="userAmount.set($any($event.target).value)"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30" />
+            </div>
+            <div>
               <label for="userRole" class="block text-xs font-bold text-stone-700 mb-1">תפקיד</label>
               <select id="userRole" [value]="userRole()" (change)="userRole.set($any($event.target).value)"
                 class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/30">
@@ -192,6 +207,31 @@ import { AppUser, Organization, UserRole } from './models';
           </div>
         </form>
 
+        <!-- Bulk user upload -->
+        <div class="rounded-2xl border border-stone-200 p-4 sm:p-5 space-y-4">
+          <h4 class="text-sm font-extrabold text-stone-900">ייבוא משתמשים מקובץ Excel / CSV</h4>
+          <p class="text-xs text-stone-500">העלו קובץ Excel (.xlsx) או CSV עם העמודות: displayName, email, password, userId, birthday, amount, role, orgId</p>
+
+          <div class="flex flex-wrap items-center gap-3">
+            <label class="px-4 py-2.5 rounded-xl bg-stone-900 hover:bg-brand-700 text-white text-sm font-bold cursor-pointer transition-colors">
+              <span>בחירת קובץ לייבוא</span>
+              <input type="file" accept=".xlsx,.csv" (change)="onUserFileSelected($event)" class="sr-only" />
+            </label>
+            <button type="button" (click)="downloadUserSampleFile('xlsx')" class="px-4 py-2.5 rounded-xl border border-stone-200 text-stone-600 text-sm font-semibold hover:bg-stone-50 cursor-pointer">
+              הורדת קובץ לדוגמה (Excel)
+            </button>
+            <button type="button" (click)="downloadUserSampleFile('csv')" class="px-4 py-2.5 rounded-xl border border-stone-200 text-stone-600 text-sm font-semibold hover:bg-stone-50 cursor-pointer">
+              הורדת קובץ לדוגמה (CSV)
+            </button>
+          </div>
+
+          @if (bulkUserImportStatus()) {
+            <p class="text-xs font-semibold" [class]="bulkUserImportStatus().startsWith('✓') ? 'text-emerald-600' : bulkUserImportStatus().startsWith('⚠️') ? 'text-amber-600' : 'text-rose-600'" role="status">
+              {{ bulkUserImportStatus() }}
+            </p>
+          }
+        </div>
+
         <!-- User list -->
         <div class="border border-stone-200 rounded-2xl overflow-hidden">
           <div class="overflow-x-auto">
@@ -199,6 +239,9 @@ import { AppUser, Organization, UserRole } from './models';
               <thead class="bg-stone-50 border-b border-stone-200 text-xs font-bold text-stone-600">
                 <tr>
                   <th class="py-3 px-4">משתמש</th>
+                  <th class="py-3 px-4">ת.ז.</th>
+                  <th class="py-3 px-4">תאריך לידה</th>
+                  <th class="py-3 px-4">תקציב</th>
                   <th class="py-3 px-4">תפקיד</th>
                   <th class="py-3 px-4">ארגון</th>
                   <th class="py-3 px-4 text-left">פעולות</th>
@@ -210,6 +253,15 @@ import { AppUser, Organization, UserRole } from './models';
                     <td class="py-3 px-4">
                       <div class="font-bold text-stone-900">{{ user.displayName || '—' }}</div>
                       <div class="text-xs text-stone-500" dir="ltr">{{ user.email }}</div>
+                    </td>
+                    <td class="py-3 px-4">
+                      <span class="text-xs text-stone-600">{{ user.userId || '—' }}</span>
+                    </td>
+                    <td class="py-3 px-4">
+                      <span class="text-xs text-stone-600">{{ user.birthday || '—' }}</span>
+                    </td>
+                    <td class="py-3 px-4">
+                      <span class="text-xs text-stone-600">{{ user.amount ? '₪' + user.amount : '—' }}</span>
                     </td>
                     <td class="py-3 px-4">
                       <span [class]="user.role !== 'user'
@@ -265,6 +317,7 @@ export class OrgAdminComponent {
   readonly busy = signal(false);
   readonly error = signal('');
   readonly pendingDeleteId = signal<string | null>(null);
+  readonly bulkUserImportStatus = signal('');
 
   // Organization form
   readonly editingOrgId = signal<string | null>(null);
@@ -276,6 +329,9 @@ export class OrgAdminComponent {
   readonly userName = signal('');
   readonly userEmail = signal('');
   readonly userPassword = signal('');
+  readonly userId = signal('');
+  readonly userBirthday = signal('');
+  readonly userAmount = signal('');
   readonly userRole = signal<UserRole>('user');
   readonly userOrgId = signal('');
   readonly editingUserId = signal<string | null>(null);
@@ -376,6 +432,9 @@ export class OrgAdminComponent {
     this.editingUserId.set(user.uid);
     this.userName.set(user.displayName);
     this.userEmail.set(user.email);
+    this.userId.set(user.userId || '');
+    this.userBirthday.set(user.birthday || '');
+    this.userAmount.set(user.amount?.toString() || '');
     this.userRole.set(user.role);
     this.userOrgId.set(user.orgId ?? '');
     this.userPassword.set('');
@@ -388,6 +447,9 @@ export class OrgAdminComponent {
     this.userName.set('');
     this.userEmail.set('');
     this.userPassword.set('');
+    this.userId.set('');
+    this.userBirthday.set('');
+    this.userAmount.set('');
     this.userRole.set('user');
     this.userOrgId.set('');
     this.error.set('');
@@ -398,6 +460,9 @@ export class OrgAdminComponent {
     const displayName = this.userName().trim();
     const email = this.userEmail().trim();
     const role = this.userRole();
+    const userId = this.userId().trim();
+    const birthday = this.userBirthday().trim();
+    const amount = this.userAmount().trim() ? Number(this.userAmount()) : undefined;
     if (!displayName || !email) {
       this.error.set('יש להזין שם מלא ואימייל.');
       return;
@@ -415,8 +480,8 @@ export class OrgAdminComponent {
     const editingUid = this.editingUserId();
     const created = await this.run(() =>
       editingUid
-        ? this.data.updateUser(editingUid, { displayName, role, orgId })
-        : this.data.createUser({ displayName, email, password: this.userPassword(), role, orgId })
+        ? this.data.updateUser(editingUid, { displayName, role, orgId, userId, birthday, amount })
+        : this.data.createUser({ displayName, email, password: this.userPassword(), role, orgId, userId, birthday, amount })
     );
     if (created) {
       this.notify.emit(editingUid ? `המשתמש ${email} עודכן` : restoring ? `הגישה של ${email} שוחזרה. הסיסמה לא השתנתה` : `המשתמש ${email} נוצר`);
@@ -452,6 +517,177 @@ export class OrgAdminComponent {
     if (await this.run(() => this.data.removeUser(user.uid))) {
       this.notify.emit(`הגישה של ${user.email} הוסרה`);
     }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Bulk user import
+  // ---------------------------------------------------------------------------
+  onUserFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (file) {
+      this.processUserUploadedFile(file);
+      input.value = '';
+    }
+  }
+
+  private async processUserUploadedFile(file: File): Promise<void> {
+    this.bulkUserImportStatus.set('מעבד קובץ...');
+    const fileName = file.name.toLowerCase();
+
+    try {
+      let users: Partial<import('./data.service').NewUserInput>[] = [];
+
+      if (fileName.endsWith('.xlsx')) {
+        users = await this.parseExcelUsers(file);
+      } else if (fileName.endsWith('.csv')) {
+        users = await this.parseCsvUsers(file);
+      } else {
+        this.bulkUserImportStatus.set('❌ פורמט קובץ לא נתמך. יש להעלות קובץ Excel (.xlsx) או CSV.');
+        return;
+      }
+
+      if (users.length === 0) {
+        this.bulkUserImportStatus.set('⚠️ לא נמצאו שורות משתמש תקינות בקובץ.');
+        return;
+      }
+
+      // Create users one by one
+      let successCount = 0;
+      let errorCount = 0;
+
+      for (const userInput of users) {
+        try {
+          if (!userInput.email || !userInput.password || !userInput.displayName) {
+            errorCount++;
+            continue;
+          }
+          await this.data.createUser(userInput as import('./data.service').NewUserInput);
+          successCount++;
+        } catch (error) {
+          errorCount++;
+          console.error(`Failed to create user ${userInput.email}:`, error);
+        }
+      }
+
+      this.bulkUserImportStatus.set(
+        `✓ ייבוא הושלם: ${successCount} משתמשים נוצרו בהצלחה${errorCount > 0 ? `, ${errorCount} נכשלו` : ''}!`
+      );
+    } catch (error) {
+      this.bulkUserImportStatus.set('❌ שגיאה בקריאת הקובץ. ודאו שהמבנה תואם לקובץ הדוגמה.');
+      console.error('Error processing user file:', error);
+    }
+  }
+
+  private async parseExcelUsers(file: File): Promise<Partial<import('./data.service').NewUserInput>[]> {
+    const XLSX = await import('xlsx');
+    const data = await file.arrayBuffer();
+    const workbook = XLSX.read(data, { type: 'array' });
+    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+    const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(firstSheet);
+
+    return rows.map(row => this.normalizeUserRecord(row));
+  }
+
+  private async parseCsvUsers(file: File): Promise<Partial<import('./data.service').NewUserInput>[]> {
+    const content = await file.text();
+    const lines = content.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    if (lines.length < 2) return [];
+
+    const headers = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g, ''));
+    const results: Partial<import('./data.service').NewUserInput>[] = [];
+
+    for (let i = 1; i < lines.length; i++) {
+      const cols = lines[i].split(',').map(c => c.trim().replace(/^"|"$/g, ''));
+      const record: Record<string, string> = {};
+      headers.forEach((h, index) => {
+        record[h] = cols[index] || '';
+      });
+      if (record['email'] || record['אימייל']) {
+        results.push(this.normalizeUserRecord(record));
+      }
+    }
+    return results;
+  }
+
+  private normalizeUserRecord(row: Record<string, unknown>): Partial<import('./data.service').NewUserInput> {
+    const displayName = String(row['displayName'] || row['name'] || row['שם'] || '').trim();
+    const email = String(row['email'] || row['אימייל'] || '').trim();
+    const password = String(row['password'] || row['סיסמה'] || '123456').trim();
+    const userId = String(row['userId'] || row['id'] || row['תעודת_זהות'] || row['ת.ז.'] || '').trim();
+    const birthday = String(row['birthday'] || row['תאריך_לידה'] || '').trim();
+    const amountStr = String(row['amount'] || row['תקציב'] || '').trim();
+    const amount = amountStr ? Number(amountStr) || undefined : undefined;
+    const roleStr = String(row['role'] || row['תפקיד'] || 'user').trim().toLowerCase();
+    const role: UserRole = roleStr === 'manager' || roleStr === 'org-manager' ? roleStr : 'user';
+    const orgId = String(row['orgId'] || row['ארגון'] || '').trim() || null;
+
+    return {
+      displayName,
+      email,
+      password,
+      userId: userId || undefined,
+      birthday: birthday || undefined,
+      amount,
+      role,
+      orgId
+    };
+  }
+
+  downloadUserSampleFile(type: 'xlsx' | 'csv'): void {
+    if (type === 'xlsx') {
+      this.downloadUserSampleExcel();
+    } else {
+      this.downloadUserSampleCsv();
+    }
+  }
+
+  private async downloadUserSampleExcel(): Promise<void> {
+    const XLSX = await import('xlsx');
+    const sampleData = [
+      {
+        displayName: 'אסף כהן',
+        email: 'assaf@example.com',
+        password: 'password123',
+        userId: '123456789',
+        birthday: '1990-01-15',
+        amount: 500,
+        role: 'user',
+        orgId: this.data.organizations()[0]?.id || ''
+      },
+      {
+        displayName: 'שרה לוי',
+        email: 'sarah@example.com',
+        password: 'password456',
+        userId: '987654321',
+        birthday: '1985-05-20',
+        amount: 750,
+        role: 'org-manager',
+        orgId: this.data.organizations()[0]?.id || ''
+      }
+    ];
+
+    const worksheet = XLSX.utils.json_to_sheet(sampleData);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'Users');
+    XLSX.writeFile(workbook, 'giftwise-users-sample.xlsx');
+  }
+
+  private downloadUserSampleCsv(): void {
+    const orgId = this.data.organizations()[0]?.id || '';
+    const content = [
+      'displayName,email,password,userId,birthday,amount,role,orgId',
+      `"אסף כהן","assaf@example.com","password123","123456789","1990-01-15",500,"user","${orgId}"`,
+      `"שרה לוי","sarah@example.com","password456","987654321","1985-05-20",750,"org-manager","${orgId}"`
+    ].join('\n');
+
+    const blob = new Blob(['﻿' + content], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'giftwise-users-sample.csv';
+    link.click();
+    URL.revokeObjectURL(url);
   }
 
   private async run(action: () => Promise<unknown>): Promise<boolean> {
