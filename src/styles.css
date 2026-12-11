@@ -19,19 +19,22 @@
     --theme-950: 2 36 27;        /* Green intense */
   }
 
-  /* Red theme - red backgrounds everywhere + gold buttons */
+  /* Red theme - ALL colors transform */
   :root[data-theme="red"] {
-    --theme-50: 254 242 242;     /* Red light - replaces all light green backgrounds */
-    --theme-100: 254 226 226;    /* Red lighter - replaces green-100 backgrounds */
-    --theme-200: 254 202 202;    /* Red light - replaces green-200 */
-    --theme-300: 252 165 165;    /* Red medium */
-    --theme-400: 248 113 113;    /* Red - replaces green-400 */
-    --theme-500: 239 68 68;      /* Red accent */
-    --theme-600: 234 179 8;      /* Gold - for primary buttons */
-    --theme-700: 202 138 4;      /* Gold dark - for button hovers */
-    --theme-800: 161 98 7;       /* Gold darker */
-    --theme-900: 127 29 29;      /* Red very dark - for text */
-    --theme-950: 255 0 60;       /* Red intense - for top bar */
+    /* Red for backgrounds */
+    --theme-50: 254 242 242;
+    --theme-100: 254 226 226;
+    --theme-200: 254 202 202;
+    --theme-300: 252 165 165;
+    --theme-400: 248 113 113;
+    --theme-500: 239 68 68;
+
+    /* Gold for buttons and accents */
+    --theme-600: 234 179 8;
+    --theme-700: 202 138 4;
+    --theme-800: 161 98 7;
+    --theme-900: 127 29 29;
+    --theme-950: 220 38 38;
   }
 }
 
