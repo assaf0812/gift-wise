@@ -1584,32 +1584,12 @@ export class App {
     (typeof localStorage !== 'undefined' && localStorage.getItem('theme') === 'red') ? 'red' : 'green'
   );
 
-  // Computed helper for theme-aware classes
-  themeClass = computed(() => this.theme() === 'red' ? 'red' : 'brand');
-
   toggleTheme(): void {
     const newTheme = this.theme() === 'green' ? 'red' : 'green';
     this.theme.set(newTheme);
     if (typeof localStorage !== 'undefined') {
       localStorage.setItem('theme', newTheme);
     }
-  }
-
-  // Helper methods for dynamic theme classes
-  bg(shade: number): string {
-    return `bg-${this.themeClass()}-${shade}`;
-  }
-
-  text(shade: number): string {
-    return `text-${this.themeClass()}-${shade}`;
-  }
-
-  border(shade: number): string {
-    return `border-${this.themeClass()}-${shade}`;
-  }
-
-  hover(type: 'bg' | 'text', shade: number): string {
-    return `hover:${type}-${this.themeClass()}-${shade}`;
   }
   isSaving = signal<boolean>(false);
 

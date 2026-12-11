@@ -4,6 +4,7 @@
 
 /* Theme system using CSS variables */
 @layer base {
+  /* Green theme (default) */
   :root {
     --theme-50: 236 253 245;
     --theme-100: 209 250 229;
@@ -18,6 +19,7 @@
     --theme-950: 2 36 27;
   }
 
+  /* Red theme */
   :root[data-theme="red"] {
     --theme-50: 254 242 242;
     --theme-100: 254 226 226;
