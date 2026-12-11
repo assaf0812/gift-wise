@@ -194,4 +194,32 @@
   [data-theme="red"] .hover\:bg-stone-200:hover {
     background-color: #f87171 !important;
   }
+
+  /* Override gradient colors to red in red theme */
+  [data-theme="red"] .from-theme-700 {
+    --tw-gradient-from: #d10031 !important;
+    --tw-gradient-to: rgb(209 0 49 / 0) !important;
+    --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to) !important;
+  }
+
+  [data-theme="red"] .via-theme-500 {
+    --tw-gradient-to: rgb(239 68 68 / 0) !important;
+    --tw-gradient-stops: var(--tw-gradient-from), #ef4444, var(--tw-gradient-to) !important;
+  }
+
+  [data-theme="red"] .to-teal-400 {
+    --tw-gradient-to: #ff003c !important; /* Red intense for gradient end */
+  }
+
+  [data-theme="red"] .bg-gradient-to-br.from-theme-500 {
+    --tw-gradient-from: #ef4444 !important;
+  }
+
+  [data-theme="red"] .bg-gradient-to-br.to-theme-700 {
+    --tw-gradient-to: #dc2626 !important;
+  }
+
+  [data-theme="red"] .bg-gradient-to-l.from-theme-700 {
+    --tw-gradient-from: #dc2626 !important;
+  }
 }
