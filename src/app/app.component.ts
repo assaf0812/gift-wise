@@ -131,9 +131,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
               <button
                 type="button"
                 (click)="toggleTheme()"
-                [class]="theme() === 'red'
-                  ? 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-700 hover:bg-red-600 text-white text-xs font-semibold shadow-xs transition-all cursor-pointer'
-                  : 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-theme-600 hover:bg-theme-500 text-white text-xs font-semibold shadow-xs transition-all cursor-pointer'"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-theme-700 hover:bg-theme-600 text-white text-xs font-semibold shadow-xs transition-all cursor-pointer"
                 title="החלף צבע ערכה"
               >
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -145,9 +143,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
               <button
                 type="button"
                 (click)="openAdminPanel('single')"
-                [class]="theme() === 'red'
-                  ? 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs sm:text-sm font-bold shadow-xs transition-all cursor-pointer'
-                  : 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-theme-600 hover:bg-theme-500 text-white text-xs sm:text-sm font-bold shadow-xs transition-all cursor-pointer'"
+                class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-theme-600 hover:bg-theme-700 text-white text-xs sm:text-sm font-bold shadow-xs transition-all cursor-pointer"
               >
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />

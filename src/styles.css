@@ -19,17 +19,17 @@
     --theme-950: 2 36 27;        /* Green intense */
   }
 
-  /* Red theme - gold backgrounds everywhere + red buttons */
+  /* Red theme - red backgrounds everywhere + gold buttons */
   :root[data-theme="red"] {
-    --theme-50: 254 252 232;     /* Gold light - replaces all light green backgrounds */
-    --theme-100: 254 249 195;    /* Gold lighter - replaces green-100 backgrounds */
-    --theme-200: 254 240 138;    /* Gold light - replaces green-200 */
-    --theme-300: 253 224 71;     /* Gold medium */
-    --theme-400: 250 204 21;     /* Gold - replaces green-400 */
-    --theme-500: 234 179 8;      /* Gold darker */
-    --theme-600: 220 38 38;      /* Red - for primary buttons */
-    --theme-700: 209 0 49;       /* Red dark - for button hovers */
-    --theme-800: 153 27 27;      /* Red darker */
+    --theme-50: 254 242 242;     /* Red light - replaces all light green backgrounds */
+    --theme-100: 254 226 226;    /* Red lighter - replaces green-100 backgrounds */
+    --theme-200: 254 202 202;    /* Red light - replaces green-200 */
+    --theme-300: 252 165 165;    /* Red medium */
+    --theme-400: 248 113 113;    /* Red - replaces green-400 */
+    --theme-500: 239 68 68;      /* Red accent */
+    --theme-600: 234 179 8;      /* Gold - for primary buttons */
+    --theme-700: 202 138 4;      /* Gold dark - for button hovers */
+    --theme-800: 161 98 7;       /* Gold darker */
     --theme-900: 127 29 29;      /* Red very dark - for text */
     --theme-950: 255 0 60;       /* Red intense - for top bar */
   }
@@ -105,70 +105,70 @@
   .selection\:bg-theme-100::selection { background-color: rgb(var(--theme-100)); }
   .selection\:text-theme-900::selection { color: rgb(var(--theme-900)); }
 
-  /* Red theme: Apply red gradient to all primary buttons */
+  /* Red theme: Apply gold gradient to all primary buttons */
   [data-theme="red"] .bg-theme-600,
   [data-theme="red"] .bg-theme-700 {
     background-color: transparent !important;
-    background-image: linear-gradient(106deg, #ff003c, #d10031 107%);
+    background-image: linear-gradient(106deg, #fbbf24, #ca8a04 107%);
     box-shadow: 4px 4px 10px #00000029;
-    border: solid 2px #d31242;
+    border: solid 2px #f59e0b;
     font-weight: 700;
     color: #fff;
   }
 
   [data-theme="red"] .hover\:bg-theme-600:hover,
   [data-theme="red"] .hover\:bg-theme-700:hover {
-    background-image: linear-gradient(106deg, #d10031, #ff003c 107%);
+    background-image: linear-gradient(106deg, #fcd34d, #fbbf24 107%);
     box-shadow: 4px 4px 12px rgba(0, 0, 0, 0.2);
   }
 
   [data-theme="red"] .hover\:bg-theme-500:hover {
-    background-image: linear-gradient(106deg, #ff003c, #d10031 107%);
+    background-image: linear-gradient(106deg, #fbbf24, #ca8a04 107%);
   }
 
-  /* Red theme: Transform the entire app - override all backgrounds to gold */
+  /* Red theme: Transform the entire app - override all backgrounds to red */
   [data-theme="red"] {
     /* Main background color */
-    background-color: #fefce8 !important; /* Gold light */
+    background-color: #fef2f2 !important; /* Red light */
   }
 
-  /* Override white backgrounds to gold in red theme */
+  /* Override white backgrounds to red in red theme */
   [data-theme="red"] .bg-white,
   [data-theme="red"] .bg-white\/75,
   [data-theme="red"] .bg-white\/80,
   [data-theme="red"] .bg-white\/90 {
-    background-color: #fef9c3 !important; /* Gold lighter */
+    background-color: #fee2e2 !important; /* Red lighter */
   }
 
-  /* Override stone backgrounds to gold in red theme */
+  /* Override stone backgrounds to red in red theme */
   [data-theme="red"] .bg-stone-50,
   [data-theme="red"] .bg-\[#f4f7f1\] {
-    background-color: #fef3c7 !important; /* Gold */
+    background-color: #fecaca !important; /* Red */
   }
 
   [data-theme="red"] .bg-stone-100 {
-    background-color: #fde68a !important; /* Gold medium */
+    background-color: #fca5a5 !important; /* Red medium */
   }
 
   [data-theme="red"] .bg-stone-900 {
-    background-color: #991b1b !important; /* Red dark */
+    background-color: #7c2d12 !important; /* Gold dark */
   }
 
-  /* Override emerald/green colors to red in red theme */
+  /* Override emerald/green colors to gold in red theme */
   [data-theme="red"] .bg-emerald-500\/20 {
-    background-color: rgba(220, 38, 38, 0.2) !important;
+    background-color: rgba(234, 179, 8, 0.2) !important;
   }
 
   [data-theme="red"] .border-emerald-400\/40 {
-    border-color: rgba(239, 68, 68, 0.4) !important;
+    border-color: rgba(250, 204, 21, 0.4) !important;
   }
 
   [data-theme="red"] .text-emerald-300 {
-    color: #fca5a5 !important; /* Red light text */
+    color: #fde68a !important; /* Gold light text */
   }
 
   [data-theme="red"] .bg-emerald-400 {
-    background-color: #ef4444 !important; /* Red */
+    background-color: #fbbf24 !important; /* Gold */
   }
 
   /* Override accent colors to gold */
@@ -179,19 +179,19 @@
   /* Card and border colors */
   [data-theme="red"] .ring-stone-200,
   [data-theme="red"] .border-stone-200 {
-    border-color: #fde68a !important; /* Gold border */
+    border-color: #fca5a5 !important; /* Red border */
   }
 
   /* Hover states for buttons */
   [data-theme="red"] .hover\:bg-stone-50:hover {
-    background-color: #fef3c7 !important;
+    background-color: #fecaca !important;
   }
 
   [data-theme="red"] .hover\:bg-stone-100:hover {
-    background-color: #fde68a !important;
+    background-color: #fca5a5 !important;
   }
 
   [data-theme="red"] .hover\:bg-stone-200:hover {
-    background-color: #fcd34d !important;
+    background-color: #f87171 !important;
   }
 }
