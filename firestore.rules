@@ -30,6 +30,19 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/organizations/$(myOrgId()));
     }
 
+    function isSuperOrgManager() {
+      return isOrgManager()
+        && get(/databases/$(database)/documents/organizations/$(myOrgId())).data.name == 'שופרסל';
+    }
+
+    function canManageGifts() {
+      return isManager() || isOrgManager();
+    }
+
+    function canManageOrganizations() {
+      return isManager() || isSuperOrgManager();
+    }
+
     function inMyOrg(data) {
       return data.orgId == myOrgId();
     }
@@ -49,6 +62,19 @@ service cloud.firestore {
       return !exists(path) || (inMyOrg(get(path).data) && orgRole(get(path).data));
     }
 
+    // Check if the target organization is the super organization (Shufersal)
+    function isSuperOrg(orgId) {
+      return exists(/databases/$(database)/documents/organizations/$(orgId))
+        && get(/databases/$(database)/documents/organizations/$(orgId)).data.name == 'שופרסל';
+    }
+
+    // Regular org-managers cannot manage users in the super organization
+    function canManageUserInOrg(targetOrgId) {
+      return isManager()
+        || isSuperOrgManager()
+        || (isOrgManager() && targetOrgId == myOrgId() && !isSuperOrg(targetOrgId));
+    }
+
     // Marks that the app has been set up. Created once, together with the first manager.
     match /config/app {
       allow get: if true;
@@ -57,56 +83,89 @@ service cloud.firestore {
         && request.resource.data.ownerUid == request.auth.uid;
     }
 
+    // Categories configuration - managers and org-managers can read and write
+    match /config/categories {
+      allow read: if hasProfile();
+      allow write: if canManageGifts();
+    }
+
     match /users/{uid} {
-      allow get: if signedIn() && (request.auth.uid == uid || isManager()
-        || (isOrgManager() && inMyOrg(resource.data)));
-      allow list: if isManager() || (isOrgManager() && inMyOrg(resource.data));
+      allow get: if signedIn() && (request.auth.uid == uid || isManager() || isSuperOrgManager()
+        || (isOrgManager() && inMyOrg(resource.data) && !isSuperOrg(resource.data.orgId)));
+      allow list: if isManager() || isSuperOrgManager()
+        || (isOrgManager() && inMyOrg(resource.data) && !isSuperOrg(resource.data.orgId));
       // First run: the account that creates config/app in the same batch becomes the manager.
-      allow create: if (isManager() && validUser(request.resource.data))
-        || (isOrgManager() && inMyOrg(request.resource.data)
-            && orgRole(request.resource.data) && canRestore(uid))
+      allow create: if ((isManager() || isSuperOrgManager()) && validUser(request.resource.data))
+        || (isOrgManager()
+            && inMyOrg(request.resource.data)
+            && !isSuperOrg(request.resource.data.orgId)
+            && orgRole(request.resource.data)
+            && canRestore(uid))
         || (signedIn()
             && request.auth.uid == uid
             && request.resource.data.role == 'manager'
             && !exists(/databases/$(database)/documents/config/app)
             && getAfter(/databases/$(database)/documents/config/app).data.ownerUid == uid);
       allow update: if validUser(request.resource.data)
-        && (isManager()
-            || (isOrgManager() && inMyOrg(resource.data) && orgRole(resource.data)
-                && inMyOrg(request.resource.data) && orgRole(request.resource.data)
-                && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'role'])
-                && (request.auth.uid != uid || request.resource.data.role == resource.data.role)));
+        && (isManager() || isSuperOrgManager()
+            || (isOrgManager()
+                && inMyOrg(resource.data)
+                && !isSuperOrg(resource.data.orgId)
+                && orgRole(resource.data)
+                && inMyOrg(request.resource.data)
+                && !isSuperOrg(request.resource.data.orgId)
+                && orgRole(request.resource.data)
+                && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'role', 'userId', 'birthday', 'amount'])
+                && (request.auth.uid != uid
+                    || (request.resource.data.role == resource.data.role
+                        && request.resource.data.orgId == resource.data.orgId))));
       allow delete: if request.auth.uid != uid
-        && (isManager() || (isOrgManager() && inMyOrg(resource.data) && orgRole(resource.data)
-            && existsAfter(/databases/$(database)/documents/removedUsers/$(uid))
-            && getAfter(/databases/$(database)/documents/removedUsers/$(uid)).data == resource.data));
+        && (isManager() || isSuperOrgManager()
+            || (isOrgManager()
+                && inMyOrg(resource.data)
+                && !isSuperOrg(resource.data.orgId)
+                && orgRole(resource.data)
+                && existsAfter(/databases/$(database)/documents/removedUsers/$(uid))
+                && getAfter(/databases/$(database)/documents/removedUsers/$(uid)).data == resource.data));
     }
 
     // Archived profiles do not grant access; organization managers can only restore their own users.
     match /removedUsers/{uid} {
-      allow read: if isManager() || (isOrgManager() && inMyOrg(resource.data));
-      allow create: if isManager() || (isOrgManager() && request.auth.uid != uid
-        && inMyOrg(request.resource.data) && orgRole(request.resource.data)
-        && request.resource.data == get(/databases/$(database)/documents/users/$(uid)).data
-        && !existsAfter(/databases/$(database)/documents/users/$(uid)));
-      allow update: if isManager();
-      allow delete: if isManager() || (isOrgManager() && inMyOrg(resource.data) && orgRole(resource.data)
-        && existsAfter(/databases/$(database)/documents/users/$(uid))
-        && inMyOrg(getAfter(/databases/$(database)/documents/users/$(uid)).data)
-        && orgRole(getAfter(/databases/$(database)/documents/users/$(uid)).data));
+      allow read: if isManager() || isSuperOrgManager()
+        || (isOrgManager() && inMyOrg(resource.data) && !isSuperOrg(resource.data.orgId));
+      allow create: if isManager() || isSuperOrgManager()
+        || (isOrgManager()
+            && request.auth.uid != uid
+            && inMyOrg(request.resource.data)
+            && !isSuperOrg(request.resource.data.orgId)
+            && orgRole(request.resource.data)
+            && request.resource.data == get(/databases/$(database)/documents/users/$(uid)).data
+            && !existsAfter(/databases/$(database)/documents/users/$(uid)));
+      allow update: if isManager() || isSuperOrgManager();
+      allow delete: if isManager() || isSuperOrgManager()
+        || (isOrgManager()
+            && inMyOrg(resource.data)
+            && !isSuperOrg(resource.data.orgId)
+            && orgRole(resource.data)
+            && existsAfter(/databases/$(database)/documents/users/$(uid))
+            && inMyOrg(getAfter(/databases/$(database)/documents/users/$(uid)).data)
+            && !isSuperOrg(getAfter(/databases/$(database)/documents/users/$(uid)).data.orgId)
+            && orgRole(getAfter(/databases/$(database)/documents/users/$(uid)).data));
     }
 
     // A user can read only their own organization.
+    // Super org-manager (Shufersal) can read, list, and manage all organizations.
     match /organizations/{orgId} {
-      allow get: if isManager() || (hasProfile() && myOrgId() == orgId);
-      allow list: if isManager();
-      allow write: if isManager();
+      allow get: if isManager() || isSuperOrgManager() || (hasProfile() && myOrgId() == orgId);
+      allow list: if canManageOrganizations();
+      allow write: if canManageOrganizations();
     }
 
     // A user can read only gifts assigned to their organization.
+    // Managers and org-managers can write gifts.
     match /gifts/{giftId} {
       allow read: if isManager() || (hasProfile() && myOrgId() in resource.data.orgIds);
-      allow write: if isManager();
+      allow write: if canManageGifts();
     }
   }
 }

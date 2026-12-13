@@ -8,7 +8,7 @@ import { AppUser, Organization, UserRole } from './models';
   selector: 'app-org-admin',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (tab === 'orgs' && data.isManager()) {
+    @if (tab === 'orgs' && data.canManageOrganizations()) {
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
         <!-- Organization form -->
@@ -32,7 +32,7 @@ import { AppUser, Organization, UserRole } from './models';
                 }
               </div>
               <div class="flex flex-wrap items-center gap-2">
-                <label class="px-3.5 py-2 rounded-xl bg-stone-900 hover:bg-theme-700 text-white text-xs font-bold cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-theme-500 focus-within:ring-offset-2">
+                <label class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white text-xs font-bold cursor-pointer transition-all focus-within:ring-2 focus-within:ring-amber-500 focus-within:ring-offset-2 shadow-sm">
                   <span>{{ orgLogoUrl() ? 'החלפת לוגו' : 'העלאת לוגו' }}</span>
                   <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" (change)="onLogoSelected($event)" class="sr-only" />
                 </label>
@@ -166,14 +166,14 @@ import { AppUser, Organization, UserRole } from './models';
                 <option value="user">משתמש ארגון</option>
                 <option value="org-manager">מנהל ארגון</option>
                 @if (data.isManager()) {
-                  <option value="manager">מנהל מערכת</option>
+                  <option value="manager">מנהל מערכת (מלא)</option>
                 }
               </select>
             </div>
             @if (userRole() !== 'manager') {
               <div>
                 <label for="userOrg" class="block text-xs font-bold text-stone-700 mb-1">ארגון *</label>
-                <select id="userOrg" [disabled]="!data.isManager()" [value]="effectiveOrgId()" (change)="userOrgId.set($any($event.target).value)"
+                <select id="userOrg" [disabled]="!data.canManageOrganizations()" [value]="effectiveOrgId()" (change)="userOrgId.set($any($event.target).value)"
                   class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-theme-500/30">
                   <option value="">בחרו ארגון</option>
                   @for (org of data.organizations(); track org.id) {
@@ -213,7 +213,7 @@ import { AppUser, Organization, UserRole } from './models';
           <p class="text-xs text-stone-500">העלו קובץ Excel (.xlsx) או CSV עם העמודות: displayName, email, password, userId, birthday, amount, role, orgId</p>
 
           <div class="flex flex-wrap items-center gap-3">
-            <label class="px-4 py-2.5 rounded-xl bg-stone-900 hover:bg-theme-700 text-white text-sm font-bold cursor-pointer transition-colors">
+            <label class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white text-sm font-bold cursor-pointer transition-all shadow-sm">
               <span>בחירת קובץ לייבוא</span>
               <input type="file" accept=".xlsx,.csv" (change)="onUserFileSelected($event)" class="sr-only" />
             </label>
@@ -271,7 +271,7 @@ import { AppUser, Organization, UserRole } from './models';
                       </span>
                     </td>
                     <td class="py-3 px-4">
-                      @if (user.role !== 'manager' && data.isManager()) {
+                      @if (canChangeUserOrg(user)) {
                         <select [attr.aria-label]="'ארגון עבור ' + user.email" (change)="assignOrganization(user, $any($event.target).value)"
                           class="px-3 py-1.5 rounded-lg border border-stone-200 text-xs font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-theme-500/30">
                           <option value="" disabled [selected]="!user.orgId">בחרו ארגון</option>
@@ -282,11 +282,11 @@ import { AppUser, Organization, UserRole } from './models';
                       } @else if (user.role === 'manager') {
                         <span class="text-xs text-stone-400">כל הארגונים</span>
                       } @else {
-                        <span class="text-xs text-stone-500">{{ data.organization()?.name }}</span>
+                        <span class="text-xs text-stone-500">{{ getUserOrgName(user) }}</span>
                       }
                     </td>
                     <td class="py-3 px-4 text-left">
-                      @if (user.uid !== data.profile()?.uid) {
+                      @if (canEditUser(user)) {
                         <button type="button" (click)="editUser(user)" [disabled]="busy()" class="px-3 py-1.5 rounded-lg border border-stone-200 text-xs font-semibold text-stone-700 cursor-pointer">עריכה</button>
                         <button type="button" (click)="removeUser(user)" [disabled]="busy()"
                           [class]="pendingDeleteId() === user.uid
@@ -294,8 +294,10 @@ import { AppUser, Organization, UserRole } from './models';
                             : 'px-3 py-1.5 rounded-lg border border-rose-200 text-rose-600 text-xs font-semibold hover:bg-rose-50 cursor-pointer'">
                           {{ pendingDeleteId() === user.uid ? 'לחצו לאישור' : 'הסרת גישה' }}
                         </button>
-                      } @else {
+                      } @else if (isCurrentUser(user)) {
                         <span class="text-xs text-stone-400">אתם</span>
+                      } @else {
+                        <span class="text-xs text-stone-400">מוגן</span>
                       }
                     </td>
                   </tr>
@@ -335,13 +337,32 @@ export class OrgAdminComponent {
   readonly userRole = signal<UserRole>('user');
   readonly userOrgId = signal('');
   readonly editingUserId = signal<string | null>(null);
-  readonly effectiveOrgId = computed(() => this.data.isManager() ? this.userOrgId() : this.data.profile()?.orgId ?? '');
+  readonly effectiveOrgId = computed(() => this.data.canManageOrganizations() ? this.userOrgId() : this.data.profile()?.orgId ?? '');
   readonly restoringUser = computed(() =>
     this.data.removedUsers().find(user => user.email.toLowerCase() === this.userEmail().trim().toLowerCase())
   );
 
   readonly userCount = computed(() => this.countBy(this.data.users().flatMap(u => (u.orgId ? [u.orgId] : []))));
   readonly giftCount = computed(() => this.countBy(this.data.gifts().flatMap(g => g.orgIds)));
+
+  // Helper methods for template
+  canEditUser(user: AppUser): boolean {
+    return user.uid !== this.data.profile()?.uid && (user.role !== 'manager' || this.data.isManager());
+  }
+
+  isCurrentUser(user: AppUser): boolean {
+    return user.uid === this.data.profile()?.uid;
+  }
+
+  canChangeUserOrg(user: AppUser): boolean {
+    return user.role !== 'manager' && this.data.isManager();
+  }
+
+  getUserOrgName(user: AppUser): string {
+    if (!user.orgId) return 'לא שויך';
+    const org = this.data.organizations().find(o => o.id === user.orgId);
+    return org?.name || 'לא שויך';
+  }
 
   private countBy(ids: string[]): Record<string, number> {
     const counts: Record<string, number> = {};

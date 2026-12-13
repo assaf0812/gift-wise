@@ -4,9 +4,12 @@ import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { DEFAULT_GIFTS, THEME_PRESETS } from './catalog-defaults';
 import { DataService, describeError } from './data.service';
 import { resizeImage } from './image-utils';
-import { CATEGORIES, Category, Gift, normalizeGift, parseCategories } from './models';
+import { Category, Gift, normalizeGift, parseCategories } from './models';
 
-type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
+type AdminTab = 'orgs' | 'gifts' | 'users';
+type AdminSubTab =
+  | 'orgs-list' | 'orgs-users' | 'orgs-gifts'  // Organizations & Users main tab
+  | 'gifts-manage' | 'gifts-categories' | 'gifts-to-orgs';  // Gifts main tab
 
 @Component({
   selector: 'app-root',
@@ -116,7 +119,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
       
       <!-- ADMIN CONTROL BANNER (Visible ONLY when Admin is authenticated) -->
       @if (canManageUsers()) {
-        <div class="bg-stone-900 text-white border-b border-theme-500/40 px-4 py-2.5 shadow-md z-50">
+        <div class="bg-gradient-to-l from-red-600 to-red-700 text-white border-b border-red-500/40 px-4 py-2.5 shadow-md z-50">
           <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
               <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-bold">
@@ -145,7 +148,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
 
               <button
                 type="button"
-                (click)="openAdminPanel('single')"
+                (click)="openAdminPanel('gifts')"
                 class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-theme-600 hover:bg-theme-700 text-white text-xs sm:text-sm font-bold shadow-xs transition-all cursor-pointer"
               >
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
@@ -257,10 +260,10 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
 
       <!-- Toast Notification Banner -->
       @if (toastMessage()) {
-        <div class="fixed bottom-24 md:bottom-6 left-1/2 -translate-x-1/2 z-50 fade-in">
-          <div class="flex items-center gap-3 bg-stone-900 text-white px-5 py-3 rounded-2xl shadow-xl border border-stone-700/60">
-            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
-            <span class="text-sm font-medium">{{ toastMessage() }}</span>
+        <div class="fixed top-20 left-1/2 -translate-x-1/2 z-[9999] fade-in">
+          <div class="flex items-center gap-3 bg-emerald-600 text-white px-6 py-4 rounded-2xl shadow-2xl border-2 border-emerald-400">
+            <span class="w-3 h-3 rounded-full bg-white animate-pulse"></span>
+            <span class="text-base font-bold">{{ toastMessage() }}</span>
           </div>
         </div>
       }
@@ -349,7 +352,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
                         <div class="text-[11px] sm:text-xs text-stone-500 font-medium mt-0.5">דירוג ממוצע</div>
                       </div>
                       <div class="rounded-2xl bg-white/70 backdrop-blur border border-white p-3 sm:p-4 shadow-sm">
-                        <div class="text-2xl sm:text-3xl font-black text-stone-950 tracking-tight">{{ advisorCategories.length }}</div>
+                        <div class="text-2xl sm:text-3xl font-black text-stone-950 tracking-tight">{{ advisorCategories().length }}</div>
                         <div class="text-[11px] sm:text-xs text-stone-500 font-medium mt-0.5">קטגוריות</div>
                       </div>
                     </div>
@@ -401,7 +404,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
                       <div class="float-slower absolute bottom-0 left-6 w-56 rounded-2xl bg-stone-950 text-white p-4 shadow-xl -rotate-2">
                         <p class="text-[11px] font-semibold text-white/60 mb-2">קטגוריות פופולריות</p>
                         <div class="flex flex-wrap gap-1.5">
-                          @for (cat of advisorCategories.slice(0, 3); track cat) {
+                          @for (cat of advisorCategories().slice(0, 3); track cat) {
                             <span class="px-2 py-1 rounded-full bg-white/10 text-[11px] font-semibold">{{ cat }}</span>
                           }
                         </div>
@@ -445,7 +448,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
 
               <!-- Category Filter Pills (several categories can be active at once) -->
               <div class="flex items-center gap-2 overflow-x-auto py-2 no-scrollbar -mx-3 px-3 sm:mx-0 sm:px-1" role="group" aria-label="סינון לפי קטגוריות">
-                @for (cat of categories; track cat) {
+                @for (cat of categories(); track cat) {
                   <button
                     type="button"
                     (click)="toggleCategory(cat)"
@@ -545,8 +548,8 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
                           </svg>
                         </button>
 
-                        <!-- Quick Admin Edit Button on Card (Visible ONLY to Admin) -->
-                        @if (isAdmin()) {
+                        <!-- Quick Admin Edit Button on Card (Visible to Admin and Org-Manager) -->
+                        @if (canManageGifts()) {
                           <button
                             type="button"
                             (click)="startEditGift(gift, $event)"
@@ -626,11 +629,11 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
                   <span>חזרה לכל המתנות</span>
                 </button>
 
-                @if (isAdmin()) {
+                @if (canManageGifts()) {
                   <button
                     type="button"
                     (click)="startEditGift(gift)"
-                    class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-stone-900 hover:bg-theme-600 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
+                    class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white text-xs font-bold shadow-xs transition-all cursor-pointer"
                   >
                     <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                       <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
@@ -667,7 +670,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
                       {{ gift.categories.join(' · ') }}
                     </span>
                     @if (gift.badge) {
-                      <span class="px-3.5 py-1.5 rounded-xl bg-stone-900/75 backdrop-blur-md text-xs font-bold">
+                      <span class="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-red-600/90 to-red-700/90 backdrop-blur-md text-white text-xs font-bold shadow-lg">
                         {{ gift.badge }}
                       </span>
                     }
@@ -849,7 +852,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
 
       <!-- WISHLIST DRAWER -->
       @if (isWishlistOpen()) {
-        <div class="fixed inset-0 z-50 bg-stone-900/50 backdrop-blur-xs flex justify-end fade-in" (click)="toggleWishlistDrawer()">
+        <div class="fixed inset-0 z-50 bg-gradient-to-br from-red-900/40 to-stone-900/40 backdrop-blur-xs flex justify-end fade-in" (click)="toggleWishlistDrawer()">
           <div class="bg-white w-full max-w-md h-full shadow-2xl flex flex-col justify-between p-6 overflow-y-auto" (click)="$event.stopPropagation()">
             <div>
               <div class="flex items-center justify-between pb-4 border-b border-stone-200 mb-5">
@@ -907,7 +910,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
             <button
               type="button"
               (click)="toggleWishlistDrawer()"
-              class="w-full py-3 rounded-xl bg-stone-900 text-white text-sm font-bold mt-6 cursor-pointer"
+              class="w-full py-3 rounded-xl bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 text-white text-sm font-bold mt-6 cursor-pointer transition-all shadow-lg"
             >
               סגירה
             </button>
@@ -917,7 +920,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
 
       <!-- SMART GIFT ADVISOR MODAL -->
       @if (isAdvisorOpen()) {
-        <div class="fixed inset-0 z-50 bg-stone-900/55 backdrop-blur-xs flex items-center justify-center p-4 fade-in" (click)="toggleAdvisorModal()">
+        <div class="fixed inset-0 z-50 bg-gradient-to-br from-red-900/45 to-stone-900/45 backdrop-blur-xs flex items-center justify-center p-4 fade-in" (click)="toggleAdvisorModal()">
           <div class="bg-white rounded-3xl max-w-md w-full p-7 shadow-2xl border border-stone-200" (click)="$event.stopPropagation()">
             <div class="flex items-center justify-between mb-4">
               <h3 class="text-lg font-extrabold text-stone-900">יועץ המתנות החכם ✨</h3>
@@ -933,7 +936,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
               <div>
                 <label class="block text-xs font-bold text-stone-700 mb-2">תחום עניין עיקרי</label>
                 <div class="flex flex-wrap gap-2">
-                  @for (cat of advisorCategories; track cat) {
+                  @for (cat of advisorCategories(); track cat) {
                     <button
                       type="button"
                       (click)="advisorCategory.set(cat)"
@@ -975,7 +978,7 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
 
       <!-- GIFT SELECTION CONFIRMATION MODAL -->
       @if (confirmedGift(); as chosen) {
-        <div class="fixed inset-0 z-50 bg-stone-900/55 backdrop-blur-xs flex items-center justify-center p-4 fade-in" (click)="confirmedGift.set(null)">
+        <div class="fixed inset-0 z-50 bg-gradient-to-br from-red-900/45 to-stone-900/45 backdrop-blur-xs flex items-center justify-center p-4 fade-in" (click)="confirmedGift.set(null)">
           <div class="bg-white rounded-3xl max-w-md w-full p-7 text-center shadow-2xl border border-stone-200" (click)="$event.stopPropagation()">
             <div class="w-16 h-16 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-4">
               <svg class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
@@ -1008,13 +1011,13 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
 
       <!-- ADMIN DATA LOADING & MANAGEMENT MODAL -->
       @if (canManageUsers() && isAdminPanelOpen()) {
-        <div class="fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 fade-in" (click)="closeAdminPanel()">
-          <div class="bg-white rounded-3xl max-w-5xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-stone-200 overflow-hidden" (click)="$event.stopPropagation()">
+        <div class="fixed inset-0 z-50 bg-gradient-to-br from-red-900/50 to-stone-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 fade-in" (click)="closeAdminPanel()">
+          <div class="bg-white rounded-3xl max-w-5xl w-full h-[90vh] flex flex-col shadow-2xl border border-stone-200 overflow-hidden" (click)="$event.stopPropagation()">
             
             <!-- Modal Header -->
-            <div class="px-6 py-4 bg-stone-900 text-white flex items-center justify-between gap-4 shrink-0">
+            <div class="px-6 py-4 bg-gradient-to-r from-red-600 via-red-700 to-red-800 text-white flex items-center justify-between gap-4 shrink-0">
               <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-theme-600 flex items-center justify-center text-white">
+                <div class="w-10 h-10 rounded-xl bg-white/20 backdrop-blur flex items-center justify-center text-white">
                   <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4" />
                   </svg>
@@ -1031,39 +1034,9 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
               </button>
             </div>
 
-            <!-- Navigation Tabs -->
+            <!-- Main Navigation Tabs -->
             <div class="px-6 pt-3 bg-stone-50 border-b border-stone-200 flex items-center gap-2 overflow-x-auto shrink-0">
-              @if (isAdmin()) {
-              <button
-                type="button"
-                (click)="setAdminTab('single')"
-                [class]="adminTab() === 'single' 
-                  ? 'px-4 py-2.5 rounded-t-xl bg-white border-t border-x border-stone-200 text-theme-600 font-bold text-sm -mb-px cursor-pointer' 
-                  : 'px-4 py-2.5 text-stone-600 hover:text-stone-900 font-semibold text-sm cursor-pointer'"
-              >
-                {{ editingGiftId() ? '✏️ עריכת מתנה קיימת' : '➕ הוספת מתנה בודדת' }}
-              </button>
-
-              <button
-                type="button"
-                (click)="setAdminTab('bulk')"
-                [class]="adminTab() === 'bulk' 
-                  ? 'px-4 py-2.5 rounded-t-xl bg-white border-t border-x border-stone-200 text-theme-600 font-bold text-sm -mb-px cursor-pointer' 
-                  : 'px-4 py-2.5 text-stone-600 hover:text-stone-900 font-semibold text-sm cursor-pointer'"
-              >
-                📂 טעינה מרוכזת (CSV / JSON)
-              </button>
-
-              <button
-                type="button"
-                (click)="setAdminTab('manage')"
-                [class]="adminTab() === 'manage' 
-                  ? 'px-4 py-2.5 rounded-t-xl bg-white border-t border-x border-stone-200 text-theme-600 font-bold text-sm -mb-px cursor-pointer' 
-                  : 'px-4 py-2.5 text-stone-600 hover:text-stone-900 font-semibold text-sm cursor-pointer'"
-              >
-                📋 ניהול מתנות קיימות ({{ gifts().length }})
-              </button>
-
+              @if (canManageOrganizations()) {
               <button
                 type="button"
                 (click)="setAdminTab('orgs')"
@@ -1071,7 +1044,19 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
                   ? 'px-4 py-2.5 rounded-t-xl bg-white border-t border-x border-stone-200 text-theme-600 font-bold text-sm -mb-px whitespace-nowrap cursor-pointer'
                   : 'px-4 py-2.5 text-stone-600 hover:text-stone-900 font-semibold text-sm whitespace-nowrap cursor-pointer'"
               >
-                🏢 ארגונים ({{ data.organizations().length }})
+                🏢 ארגונים ומשתמשים
+              </button>
+              }
+
+              @if (canManageGifts()) {
+              <button
+                type="button"
+                (click)="setAdminTab('gifts')"
+                [class]="adminTab() === 'gifts'
+                  ? 'px-4 py-2.5 rounded-t-xl bg-white border-t border-x border-stone-200 text-theme-600 font-bold text-sm -mb-px whitespace-nowrap cursor-pointer'
+                  : 'px-4 py-2.5 text-stone-600 hover:text-stone-900 font-semibold text-sm whitespace-nowrap cursor-pointer'"
+              >
+                🎁 מתנות ({{ gifts().length }})
               </button>
               }
 
@@ -1086,401 +1071,641 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
               </button>
             </div>
 
+            <!-- Sub-tabs for Gifts Tab -->
+            @if (adminTab() === 'gifts' && canManageGifts()) {
+              <div class="px-6 pt-2 bg-white border-b border-stone-200 flex items-center gap-2 overflow-x-auto">
+                <button
+                  type="button"
+                  (click)="setAdminSubTab('gifts-manage')"
+                  [class]="adminSubTab() === 'gifts-manage'
+                    ? 'px-3 py-2 text-xs font-bold text-theme-600 border-b-2 border-theme-600 cursor-pointer'
+                    : 'px-3 py-2 text-xs font-semibold text-stone-600 hover:text-stone-900 cursor-pointer'"
+                >
+                  📋 ניהול מתנות
+                </button>
+                <button
+                  type="button"
+                  (click)="setAdminSubTab('gifts-categories')"
+                  [class]="adminSubTab() === 'gifts-categories'
+                    ? 'px-3 py-2 text-xs font-bold text-theme-600 border-b-2 border-theme-600 cursor-pointer'
+                    : 'px-3 py-2 text-xs font-semibold text-stone-600 hover:text-stone-900 cursor-pointer'"
+                >
+                  🏷️ שיוך לקטגוריות
+                </button>
+                <button
+                  type="button"
+                  (click)="setAdminSubTab('gifts-to-orgs')"
+                  [class]="adminSubTab() === 'gifts-to-orgs'
+                    ? 'px-3 py-2 text-xs font-bold text-theme-600 border-b-2 border-theme-600 cursor-pointer'
+                    : 'px-3 py-2 text-xs font-semibold text-stone-600 hover:text-stone-900 cursor-pointer'"
+                >
+                  🏢 שיוך לארגונים
+                </button>
+              </div>
+            }
+
             <!-- Tab Content Body -->
             <div class="p-6 overflow-y-auto flex-1">
 
-              <!-- TABS D + E: ORGANIZATIONS & USERS -->
-              @if (isAdmin() && adminTab() === 'orgs') {
+              <!-- TAB: ORGANIZATIONS & USERS -->
+              @if (canManageOrganizations() && adminTab() === 'orgs') {
                 <app-org-admin tab="orgs" (notify)="notify($event)" />
               }
+
+              <!-- TAB: USERS -->
               @if (adminTab() === 'users') {
                 <app-org-admin tab="users" (notify)="notify($event)" />
               }
-              
-              <!-- TAB A: SINGLE GIFT ADD / EDIT FORM -->
-              @if (isAdmin() && adminTab() === 'single') {
-                <form (submit)="saveSingleGift($event)" class="space-y-5">
-                  @if (editingGiftId()) {
-                    <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-between text-xs text-amber-800">
-                      <span>אתם עורכים כעת את המתנה: <strong>{{ formTitle() }}</strong></span>
-                      <button type="button" (click)="resetGiftForm()" class="underline font-bold cursor-pointer">ביטול עריכה ומעבר להוספת מתנה חדשה</button>
-                    </div>
-                  }
 
-                  <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div class="md:col-span-2">
-                      <label class="block text-xs font-bold text-stone-700 mb-1">שם המתנה *</label>
-                      <input
-                        type="text"
-                        required
-                        [value]="formTitle()"
-                        (input)="formTitle.set($any($event.target).value)"
-                        placeholder="לדוגמה: ערכת קוקטיילים מקצועית לבית"
-                        class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-theme-500/30"
-                      />
+              <!-- TAB: GIFTS -->
+              @if (canManageGifts() && adminTab() === 'gifts') {
+
+                <!-- Sub-tab: Gift Management -->
+                @if (adminSubTab() === 'gifts-manage') {
+                  <div class="space-y-4">
+                    <div class="flex items-center justify-between">
+                      <div>
+                        <h3 class="text-lg font-bold text-stone-900">ניהול מתנות</h3>
+                        <p class="text-sm text-stone-500">סה״כ {{ gifts().length }} מתנות • גרור לשינוי סדר</p>
+                      </div>
+                      <button
+                        type="button"
+                        (click)="openNewGiftForm(); $event.stopPropagation()"
+                        class="px-4 py-2 rounded-xl bg-theme-600 hover:bg-theme-700 text-white text-sm font-bold shadow-md transition-colors"
+                      >
+                        ➕ הוסף מתנה חדשה
+                      </button>
                     </div>
 
-                    <div>
-                      <label class="block text-xs font-bold text-stone-700 mb-1">שווי המתנה (₪) *</label>
-                      <input
-                        type="number"
-                        required
-                        min="1"
-                        [value]="formPrice()"
-                        (input)="formPrice.set(+$any($event.target).value)"
-                        class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-theme-500/30"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <span class="block text-xs font-bold text-stone-700 mb-1.5">קטגוריות * (ניתן לבחור כמה)</span>
-                    <div class="flex flex-wrap gap-2" role="group" aria-label="קטגוריות המתנה">
-                      @for (cat of giftCategories; track cat) {
-                        <button
-                          type="button"
-                          (click)="toggleFormCategory(cat)"
-                          [attr.aria-pressed]="formCategories().includes(cat)"
-                          [class]="formCategories().includes(cat)
-                            ? 'px-3.5 py-2 rounded-full bg-stone-950 text-white text-xs font-bold cursor-pointer'
-                            : 'px-3.5 py-2 rounded-full bg-white ring-1 ring-stone-200 text-stone-700 hover:bg-stone-50 text-xs font-semibold cursor-pointer'"
-                        >
-                          {{ categoryIcons[cat] }} {{ cat }}
-                        </button>
-                      }
-                    </div>
-                  </div>
-
-                  <div>
-                    <span class="block text-xs font-bold text-stone-700 mb-1.5">ארגונים שרואים את המתנה</span>
-                    @if (data.organizations().length > 0) {
-                      <div class="flex flex-wrap gap-2" role="group" aria-label="ארגונים שרואים את המתנה">
-                        @for (org of data.organizations(); track org.id) {
+                    <!-- Complete Gift Edit Form (appears when form is open) -->
+                    @if (isGiftFormOpen()) {
+                      <div class="bg-gradient-to-br from-theme-50 to-accent-50 border-2 border-theme-300 rounded-2xl p-6 shadow-lg max-h-[75vh] overflow-y-auto">
+                        <div class="flex items-center justify-between mb-4 sticky top-0 bg-gradient-to-br from-theme-50 to-accent-50 pb-2">
+                          <h4 class="text-lg font-bold text-stone-900">
+                            {{ editingGiftId() ? 'עריכת מתנה' : 'מתנה חדשה' }}
+                          </h4>
                           <button
                             type="button"
-                            (click)="toggleFormOrganization(org.id)"
-                            [attr.aria-pressed]="formOrgIds().includes(org.id)"
-                            [class]="formOrgIds().includes(org.id)
-                              ? 'px-3.5 py-2 rounded-full bg-theme-600 text-white text-xs font-bold cursor-pointer'
-                              : 'px-3.5 py-2 rounded-full bg-white ring-1 ring-stone-200 text-stone-700 hover:bg-stone-50 text-xs font-semibold cursor-pointer'"
+                            (click)="closeGiftForm()"
+                            class="px-3 py-1 rounded-lg bg-stone-200 hover:bg-stone-300 text-stone-700 text-sm font-medium transition-colors"
                           >
-                            {{ org.name }}
+                            ביטול ✕
                           </button>
-                        }
-                      </div>
-                    } @else {
-                      <p class="text-xs text-stone-500">עדיין לא הוגדרו ארגונים. הוסיפו ארגון בלשונית "ארגונים" כדי שמשתמשים יוכלו לראות את המתנה.</p>
-                    }
-                  </div>
-
-                  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                      <label class="block text-xs font-bold text-stone-700 mb-1">אירוע מתאים</label>
-                      <input
-                        type="text"
-                        [value]="formOccasion()"
-                        (input)="formOccasion.set($any($event.target).value)"
-                        placeholder="לדוגמה: יום הולדת / חנוכת בית"
-                        class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-theme-500/30"
-                      />
-                    </div>
-
-                    <div>
-                      <label class="block text-xs font-bold text-stone-700 mb-1">תגית הדגשה (אופציונלי)</label>
-                      <input
-                        type="text"
-                        [value]="formBadge()"
-                        (input)="formBadge.set($any($event.target).value)"
-                        placeholder="לדוגמה: חדש בקטלוג / מומלץ"
-                        class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-theme-500/30"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label class="block text-xs font-bold text-stone-700 mb-1">תיאור קצר (מוצג על גבי הכרטיס) *</label>
-                    <input
-                      type="text"
-                      required
-                      [value]="formShortDesc()"
-                      (input)="formShortDesc.set($any($event.target).value)"
-                      placeholder="משפט קצר ומזמין שמתאר את המתנה בכרטיס..."
-                      class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-theme-500/30"
-                    />
-                  </div>
-
-                  <div>
-                    <label class="block text-xs font-bold text-stone-700 mb-1">תיאור מורחב (מוצג בעמוד הפנימי של המתנה) *</label>
-                    <textarea
-                      rows="3"
-                      required
-                      [value]="formFullDesc()"
-                      (input)="formFullDesc.set($any($event.target).value)"
-                      placeholder="פירוט מלא על החוויה, האיכות, החומרים ומה שהופך את המתנה למיוחדת..."
-                      class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-theme-500/30"
-                    ></textarea>
-                  </div>
-
-                  <div>
-                    <label class="block text-xs font-bold text-stone-700 mb-1">למה זו מתנה מנצחת? (טיפ של מומחים)</label>
-                    <input
-                      type="text"
-                      [value]="formWhyItsGreat()"
-                      (input)="formWhyItsGreat.set($any($event.target).value)"
-                      placeholder="הסבר קצר מדוע מקבל המתנה ישמח לקבל אותה..."
-                      class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-theme-500/30"
-                    />
-                  </div>
-
-                  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                      <label class="block text-xs font-bold text-stone-700 mb-1">מה כלול במארז? (הפרידו בפסיק או בשורה חדשה)</label>
-                      <textarea
-                        rows="3"
-                        [value]="formWhatsIncluded()"
-                        (input)="formWhatsIncluded.set($any($event.target).value)"
-                        placeholder="פריט ראשון, פריט שני, אריזת מתנה..."
-                        class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-theme-500/30"
-                      ></textarea>
-                    </div>
-
-                    <div>
-                      <label class="block text-xs font-bold text-stone-700 mb-1">למי זה מתאים במיוחד? (הפרידו בפסיקים)</label>
-                      <input
-                        type="text"
-                        [value]="formSuitableFor()"
-                        (input)="formSuitableFor.set($any($event.target).value)"
-                        placeholder="חובבי בישול, זוגות, עובדים..."
-                        class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm mb-3 focus:outline-none focus:ring-2 focus:ring-theme-500/30"
-                      />
-
-                      <label class="block text-xs font-bold text-stone-700 mb-1.5">סגנון צבע ואייקון לכרטיס</label>
-                      <div class="flex flex-wrap gap-2">
-                        @for (preset of themePresets; track preset.id) {
-                          <button
-                            type="button"
-                            (click)="formThemeId.set(preset.id)"
-                            [class]="formThemeId() === preset.id 
-                              ? 'px-3 py-1.5 rounded-xl border-2 border-stone-900 text-xs font-bold flex items-center gap-1.5 bg-stone-50 cursor-pointer' 
-                              : 'px-3 py-1.5 rounded-xl border border-stone-200 text-xs font-medium flex items-center gap-1.5 hover:bg-stone-50 cursor-pointer'"
-                          >
-                            <span class="w-3.5 h-3.5 rounded-full inline-block" [style.background]="preset.gradient"></span>
-                            <span>{{ preset.label }}</span>
-                          </button>
-                        }
-                      </div>
-
-                      <label class="block text-xs font-bold text-stone-700 mt-4 mb-1.5">תמונת מוצר לרקע הכרטיס</label>
-                      <div class="flex items-center gap-3">
-                        <div class="w-24 h-16 rounded-xl overflow-hidden ring-1 ring-stone-200 bg-stone-100 shrink-0 flex items-center justify-center text-[10px] font-semibold text-stone-400">
-                          @if (formImageUrl()) {
-                            <img [src]="formImageUrl()" alt="תצוגה מקדימה של תמונת המוצר" class="w-full h-full object-cover" />
-                          } @else {
-                            <span>ללא תמונה</span>
-                          }
                         </div>
-                        <div class="flex flex-wrap items-center gap-2">
-                          <label class="px-3.5 py-2 rounded-xl bg-stone-900 hover:bg-theme-700 text-white text-xs font-bold cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-theme-500 focus-within:ring-offset-2">
-                            <span>{{ formImageUrl() ? 'החלפת תמונה' : 'העלאת תמונה' }}</span>
-                            <input type="file" accept="image/png,image/jpeg,image/webp" (change)="onGiftImageSelected($event)" class="sr-only" />
-                          </label>
-                          @if (formImageUrl()) {
+
+                        <form (submit)="saveSingleGift($event)" class="space-y-4">
+                          <!-- Basic Info -->
+                          <div class="grid grid-cols-2 gap-4">
+                            <div>
+                              <label class="block text-sm font-bold text-stone-700 mb-2">שם המתנה *</label>
+                              <input
+                                type="text"
+                                [value]="formTitle()"
+                                (input)="formTitle.set($any($event.target).value)"
+                                class="w-full px-3 py-2 rounded-lg border border-stone-300 focus:border-theme-500 focus:ring-2 focus:ring-theme-200"
+                                placeholder="שם המתנה"
+                                required
+                              />
+                            </div>
+                            <div>
+                              <label class="block text-sm font-bold text-stone-700 mb-2">מחיר (₪) *</label>
+                              <input
+                                type="number"
+                                [value]="formPrice()"
+                                (input)="formPrice.set(+$any($event.target).value)"
+                                class="w-full px-3 py-2 rounded-lg border border-stone-300 focus:border-theme-500 focus:ring-2 focus:ring-theme-200"
+                                placeholder="290"
+                                required
+                                min="1"
+                              />
+                            </div>
+                          </div>
+
+                          <div class="grid grid-cols-2 gap-4">
+                            <div>
+                              <label class="block text-sm font-bold text-stone-700 mb-2">אירוע</label>
+                              <input
+                                type="text"
+                                [value]="formOccasion()"
+                                (input)="formOccasion.set($any($event.target).value)"
+                                class="w-full px-3 py-2 rounded-lg border border-stone-300 focus:border-theme-500 focus:ring-2 focus:ring-theme-200"
+                                placeholder="יום הולדת / אירוע מיוחד"
+                              />
+                            </div>
+                            <div>
+                              <label class="block text-sm font-bold text-stone-700 mb-2">תווית (Badge)</label>
+                              <input
+                                type="text"
+                                [value]="formBadge()"
+                                (input)="formBadge.set($any($event.target).value)"
+                                class="w-full px-3 py-2 rounded-lg border border-stone-300 focus:border-theme-500 focus:ring-2 focus:ring-theme-200"
+                                placeholder="חדש בקטלוג / מבצע"
+                              />
+                            </div>
+                          </div>
+
+                          <!-- Descriptions -->
+                          <div>
+                            <label class="block text-sm font-bold text-stone-700 mb-2">תיאור קצר *</label>
+                            <input
+                              type="text"
+                              [value]="formShortDesc()"
+                              (input)="formShortDesc.set($any($event.target).value)"
+                              class="w-full px-3 py-2 rounded-lg border border-stone-300 focus:border-theme-500 focus:ring-2 focus:ring-theme-200"
+                              placeholder="תיאור קצר של המתנה (1-2 משפטים)"
+                              required
+                            />
+                          </div>
+
+                          <div>
+                            <label class="block text-sm font-bold text-stone-700 mb-2">תיאור מלא *</label>
+                            <textarea
+                              [value]="formFullDesc()"
+                              (input)="formFullDesc.set($any($event.target).value)"
+                              class="w-full px-3 py-2 rounded-lg border border-stone-300 focus:border-theme-500 focus:ring-2 focus:ring-theme-200"
+                              rows="3"
+                              placeholder="תיאור מפורט של המתנה"
+                              required
+                            ></textarea>
+                          </div>
+
+                          <div>
+                            <label class="block text-sm font-bold text-stone-700 mb-2">למה זו מתנה מנצחת?</label>
+                            <textarea
+                              [value]="formWhyItsGreat()"
+                              (input)="formWhyItsGreat.set($any($event.target).value)"
+                              class="w-full px-3 py-2 rounded-lg border border-stone-300 focus:border-theme-500 focus:ring-2 focus:ring-theme-200"
+                              rows="2"
+                              placeholder="הסבר קצר מדוע המתנה הזו מיוחדת"
+                            ></textarea>
+                          </div>
+
+                          <!-- Lists -->
+                          <div>
+                            <label class="block text-sm font-bold text-stone-700 mb-2">מה כלול? (הפרד בפסיק)</label>
+                            <input
+                              type="text"
+                              [value]="formWhatsIncluded()"
+                              (input)="formWhatsIncluded.set($any($event.target).value)"
+                              class="w-full px-3 py-2 rounded-lg border border-stone-300 focus:border-theme-500 focus:ring-2 focus:ring-theme-200"
+                              placeholder="אריזת מתנה יוקרתית, כרטיס ברכה מעוצב, אחריות מלאה"
+                            />
+                          </div>
+
+                          <div>
+                            <label class="block text-sm font-bold text-stone-700 mb-2">מתאים ל... (הפרד בפסיק)</label>
+                            <input
+                              type="text"
+                              [value]="formSuitableFor()"
+                              (input)="formSuitableFor.set($any($event.target).value)"
+                              class="w-full px-3 py-2 rounded-lg border border-stone-300 focus:border-theme-500 focus:ring-2 focus:ring-theme-200"
+                              placeholder="חברים, משפחה, עובדים"
+                            />
+                          </div>
+
+                          <!-- Image Upload -->
+                          <div>
+                            <label class="block text-sm font-bold text-stone-700 mb-2">תמונה</label>
+                            <div class="flex items-center gap-3">
+                              <input
+                                type="file"
+                                accept="image/*"
+                                (change)="onGiftImageSelected($event)"
+                                class="flex-1 text-sm"
+                              />
+                              @if (formImageUrl()) {
+                                <img [src]="formImageUrl()" class="w-16 h-16 rounded-lg object-cover border border-stone-200" alt="תצוגה מקדימה" />
+                              }
+                            </div>
+                            @if (imageUploadError()) {
+                              <p class="text-xs text-red-600 mt-1">{{ imageUploadError() }}</p>
+                            }
+                          </div>
+
+                          <!-- Categories Selection -->
+                          <div>
+                            <label class="block text-sm font-bold text-stone-700 mb-2">קטגוריות</label>
+                            <div class="flex flex-wrap gap-2">
+                              @for (cat of ['תווי קנייה', 'טכנולוגיה', 'קולינריה', 'חוויות', 'לבית ולמשרד', 'לייף סטייל']; track cat) {
+                                <button
+                                  type="button"
+                                  (click)="toggleFormCategory(cat)"
+                                  [class]="formCategories().includes(cat)
+                                    ? 'px-3 py-1 rounded-lg bg-theme-600 text-white text-sm font-medium'
+                                    : 'px-3 py-1 rounded-lg bg-stone-200 text-stone-700 text-sm font-medium hover:bg-stone-300'"
+                                >
+                                  {{ cat }}
+                                </button>
+                              }
+                            </div>
+                          </div>
+
+                          <!-- Organizations Selection -->
+                          <div>
+                            <label class="block text-sm font-bold text-stone-700 mb-2">ארגונים רשאים לצפות</label>
+                            <div class="flex flex-wrap gap-2">
+                              @for (org of data.organizations(); track org.id) {
+                                <button
+                                  type="button"
+                                  (click)="toggleFormOrganization(org.id)"
+                                  [class]="formOrgIds().includes(org.id)
+                                    ? 'px-3 py-1 rounded-lg bg-blue-600 text-white text-sm font-medium'
+                                    : 'px-3 py-1 rounded-lg bg-stone-200 text-stone-700 text-sm font-medium hover:bg-stone-300'"
+                                >
+                                  {{ org.name }}
+                                </button>
+                              }
+                            </div>
+                          </div>
+
+                          <!-- Action Buttons -->
+                          <div class="flex items-center gap-4 pt-4 border-t border-stone-300">
+                            <button
+                              type="submit"
+                              [disabled]="isSaving()"
+                              class="px-6 py-2 rounded-xl bg-theme-600 hover:bg-theme-700 text-white font-bold shadow-md disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                            >
+                              {{ isSaving() ? 'שומר...' : (editingGiftId() ? 'שמור שינויים' : 'צור מתנה') }}
+                            </button>
                             <button
                               type="button"
-                              (click)="formImageUrl.set('')"
-                              class="px-3 py-2 rounded-xl border border-stone-200 text-stone-600 text-xs font-semibold hover:bg-stone-50 cursor-pointer"
+                              (click)="closeGiftForm()"
+                              class="px-6 py-2 rounded-xl bg-stone-200 hover:bg-stone-300 text-stone-700 font-bold transition-colors"
                             >
-                              הסרת תמונה
+                              ביטול
                             </button>
-                          }
-                        </div>
+                          </div>
+                        </form>
                       </div>
-                      <p class="text-[11px] text-stone-500 mt-1.5">JPG, PNG או WebP. התמונה מוקטנת אוטומטית ומחליפה את רקע הצבע והאייקון בכרטיס המתנה.</p>
-                      @if (imageUploadError()) {
-                        <p class="text-xs font-semibold text-rose-600 mt-1">{{ imageUploadError() }}</p>
+                    }
+
+                    <div class="bg-white border border-stone-200 rounded-2xl p-4 space-y-2">
+                      @for (gift of gifts(); track gift.id) {
+                        <div class="flex items-center gap-3 p-3 bg-stone-50 hover:bg-stone-100 rounded-xl transition-colors"
+                             [class.opacity-50]="gift.suspended">
+                          <div class="flex-1">
+                            <div class="flex items-center gap-2">
+                              <span class="font-semibold text-stone-900">{{ gift.title }}</span>
+                              @if (gift.suspended) {
+                                <span class="px-2 py-0.5 rounded-full bg-orange-100 text-orange-700 text-xs font-bold">מושעה</span>
+                              }
+                            </div>
+                            <div class="text-xs text-stone-500 mt-0.5">
+                              ₪{{ gift.price }} • {{ gift.categories.join(' | ') }}
+                            </div>
+                          </div>
+                          <div class="flex items-center gap-2">
+                            <button
+                              type="button"
+                              (click)="startEditGift(gift, $event)"
+                              class="p-2 rounded-lg hover:bg-white text-stone-600 transition-colors"
+                              title="עריכה"
+                            >
+                              ✏️
+                            </button>
+                            <button
+                              type="button"
+                              (click)="toggleGiftSuspension(gift); $event.stopPropagation()"
+                              class="p-2 rounded-lg hover:bg-white text-stone-600 transition-colors"
+                              [title]="gift.suspended ? 'הפעל מחדש' : 'השעה'"
+                            >
+                              {{ gift.suspended ? '▶️' : '⏸️' }}
+                            </button>
+                            <button
+                              type="button"
+                              (click)="confirmDeleteGift(gift); $event.stopPropagation()"
+                              class="p-2 rounded-lg hover:bg-rose-50 text-rose-600 transition-colors"
+                              title="מחק"
+                            >
+                              🗑️
+                            </button>
+                          </div>
+                        </div>
+                      }
+                      @if (gifts().length === 0) {
+                        <div class="text-center py-12 text-stone-500">
+                          אין מתנות במערכת. לחצו על "הוסף מתנה חדשה" להתחלה.
+                        </div>
                       }
                     </div>
                   </div>
+                }
 
-                  <div class="pt-4 border-t border-stone-200 flex items-center justify-end gap-3">
-                    <button
-                      type="button"
-                      (click)="resetGiftForm()"
-                      class="px-4 py-2.5 rounded-xl border border-stone-200 text-stone-600 text-sm font-semibold hover:bg-stone-50 cursor-pointer"
-                    >
-                      ניקוי טופס
-                    </button>
-                    <button
-                      type="submit"
-                      [disabled]="isSaving()"
-                      class="px-6 py-2.5 rounded-xl bg-theme-600 hover:bg-theme-700 disabled:opacity-60 text-white text-sm font-bold shadow-md transition-colors cursor-pointer"
-                    >
-                      {{ isSaving() ? 'שומר...' : editingGiftId() ? 'שמירת עדכונים במתנה' : 'הוספת מתנה לקטלוג' }}
-                    </button>
-                  </div>
-                </form>
-              }
+                <!-- Sub-tab: Assign to Categories -->
+                @if (adminSubTab() === 'gifts-categories') {
+                  <div class="space-y-5">
+                    <h3 class="text-lg font-bold text-stone-900">שיוך מתנות לקטגוריות</h3>
 
-              <!-- TAB B: BULK UPLOAD (CSV / JSON + SAMPLE PACK) -->
-              @if (isAdmin() && adminTab() === 'bulk') {
-                <div class="space-y-6">
-                  
-                  <!-- Instant Sample Pack Loader -->
-                  <div class="bg-gradient-to-l from-theme-50 to-accent-50 border border-theme-200/80 rounded-2xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                    <div>
-                      <span class="inline-block px-2.5 py-0.5 rounded-full bg-theme-600 text-white text-[11px] font-bold mb-1.5">טעינה מהירה לבדיקה</span>
-                      <h3 class="text-base font-extrabold text-stone-900">טעינת חבילת מתנות לדוגמה בלחיצה אחת</h3>
-                      <p class="text-xs text-stone-600 mt-0.5">מוסיף מיידית 3 מתנות פרימיום חדשות לקטלוג כדי לבחון איך הגולשים רואים אותן.</p>
-                    </div>
-                    <button
-                      type="button"
-                      (click)="loadSampleBulkPack()"
-                      class="px-5 py-3 rounded-xl bg-theme-600 hover:bg-theme-700 text-white text-xs sm:text-sm font-bold shadow-md whitespace-nowrap transition-all cursor-pointer"
-                    >
-                      ⚡ טען 3 מתנות לדוגמה עכשיו
-                    </button>
-                  </div>
+                    <!-- Filters: Category Selector & Search -->
+                    <div class="bg-gradient-to-l from-theme-50 to-accent-50 border border-theme-200/80 rounded-2xl p-4">
+                      <div class="grid grid-cols-2 gap-4">
+                        <!-- Category Selector -->
+                        <div>
+                          <label class="block text-sm font-bold text-stone-700 mb-2">קטגוריה:</label>
+                          <select
+                            [value]="selectedCategoryForGifts()"
+                            (change)="selectedCategoryForGifts.set($any($event.target).value)"
+                            class="w-full px-4 py-2.5 rounded-xl border border-stone-200 focus:border-theme-500 focus:ring-1 focus:ring-theme-500 text-sm"
+                          >
+                            <option value="ALL">כל הקטגוריות</option>
+                            @for (cat of data.categories(); track cat) {
+                              <option [value]="cat">{{ cat }}</option>
+                            }
+                          </select>
+                        </div>
 
-                  <!-- Drag & Drop / File Upload Zone -->
-                  <div
-                    (dragover)="onDragOver($event)"
-                    (dragleave)="onDragLeave($event)"
-                    (drop)="onFileDrop($event)"
-                    [class]="isDraggingFile() 
-                      ? 'border-2 border-dashed border-theme-600 bg-theme-50/70 rounded-2xl p-8 text-center transition-all' 
-                      : 'border-2 border-dashed border-stone-300 hover:border-theme-400 bg-stone-50/60 rounded-2xl p-8 text-center transition-all'"
-                  >
-                    <div class="w-14 h-14 rounded-2xl bg-white border border-stone-200 text-theme-600 flex items-center justify-center mx-auto mb-3 shadow-xs">
-                      <svg class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
-                      </svg>
-                    </div>
-                    <h4 class="text-base font-bold text-stone-900 mb-1">גררו לכאן קובץ CSV או JSON</h4>
-                    <p class="text-xs text-stone-500 mb-4">או בחרו קובץ מהמחשב לטעינה מרוכזת של מתנות לקטלוג</p>
-                    
-                    <label class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs font-bold cursor-pointer transition-colors">
-                      <span>בחירת קובץ מהמחשב (.xlsx / .csv)</span>
-                      <input type="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" (change)="onFileSelected($event)" class="hidden" />
-                    </label>
-
-                    @if (bulkImportStatus()) {
-                      <div class="mt-4 p-3 rounded-xl bg-white border border-stone-200 text-xs font-semibold text-stone-800 max-w-md mx-auto">
-                        {{ bulkImportStatus() }}
+                        <!-- Search Field -->
+                        <div>
+                          <label class="block text-sm font-bold text-stone-700 mb-2">חיפוש:</label>
+                          <input
+                            type="text"
+                            [value]="categoryAssignmentSearchTerm()"
+                            (input)="categoryAssignmentSearchTerm.set($any($event.target).value)"
+                            placeholder="חפש מתנה..."
+                            class="w-full px-4 py-2.5 rounded-xl border border-stone-200 focus:border-theme-500 focus:ring-1 focus:ring-theme-500 text-sm"
+                          />
+                        </div>
                       </div>
-                    }
-                  </div>
-
-                  <!-- Download Sample Templates -->
-                  <div class="bg-white border border-stone-200 rounded-2xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                    <div>
-                      <h4 class="text-sm font-bold text-stone-900">צריכים תבנית מוכנה להעלאת קובץ?</h4>
-                      <p class="text-xs text-stone-500">הורידו קובץ דוגמה תקני בעברית, מלאו בו את המתנות שלכם והעלו חזרה לכאן.</p>
                     </div>
-                    <div class="flex items-center gap-2.5">
-                      <button
-                        type="button"
-                        (click)="downloadSampleFile('xlsx')"
-                        class="px-4 py-2 rounded-xl border border-stone-200 hover:bg-stone-50 text-stone-700 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <span>⬇️ הורד קובץ לדוגמה (Excel)</span>
-                      </button>
-                      <button
-                        type="button"
-                        (click)="downloadSampleFile('csv')"
-                        class="px-4 py-2 rounded-xl border border-stone-200 hover:bg-stone-50 text-stone-700 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <span>⬇️ הורד קובץ לדוגמה (CSV)</span>
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              }
 
-              <!-- TAB C: MANAGE EXISTING GIFTS -->
-              @if (isAdmin() && adminTab() === 'manage') {
-                <div class="space-y-4">
-                  <div class="flex flex-wrap items-center justify-between gap-3 pb-2">
-                    <p class="text-xs text-stone-500">
-                      סה״כ <strong>{{ gifts().length }}</strong> מתנות מוצגות כעת באתר. כל שינוי נשמר אוטומטית.
-                    </p>
-                    <button
-                      type="button"
-                      (click)="resetCatalogToDefault()"
-                      class="px-3.5 py-1.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition-colors cursor-pointer"
-                    >
-                      ↺ איפוס קטלוג לברירת המחדל
-                    </button>
-                  </div>
-
-                  <div class="border border-stone-200 rounded-2xl overflow-hidden">
-                    <div class="overflow-x-auto">
-                      <table class="w-full text-right text-sm">
-                        <thead class="bg-stone-50 border-b border-stone-200 text-xs font-bold text-stone-600">
-                          <tr>
-                            <th class="py-3 px-4">מתנה</th>
-                            <th class="py-3 px-4">קטגוריות</th>
-                            <th class="py-3 px-4">ארגונים</th>
-                            <th class="py-3 px-4">שווי</th>
-                            <th class="py-3 px-4 text-left">פעולות</th>
-                          </tr>
-                        </thead>
-                        <tbody class="divide-y divide-stone-100">
-                          @for (item of gifts(); track item.id) {
-                            <tr class="hover:bg-stone-50/70 transition-colors">
-                              <td class="py-3 px-4">
-                                <div class="flex items-center gap-3">
-                                  <div class="w-9 h-9 rounded-lg overflow-hidden flex items-center justify-center text-white shrink-0" [style.background]="giftBackground(item)">
-                                    @if (item.imageUrl) {
-                                      <img [src]="item.imageUrl" alt="" class="w-full h-full object-cover" />
-                                    } @else {
-                                      <span class="contents" [innerHTML]="iconFor(item.iconSvg)"></span>
-                                    }
-                                  </div>
-                                  <div class="min-w-0">
-                                    <div class="font-bold text-stone-900 truncate max-w-xs">{{ item.title }}</div>
-                                    <div class="text-xs text-stone-500 truncate max-w-xs">{{ item.shortDescription }}</div>
-                                  </div>
-                                </div>
-                              </td>
-                              <td class="py-3 px-4">
-                                <div class="flex flex-wrap gap-1">
-                                  @for (cat of item.categories; track cat) {
-                                    <span class="px-2.5 py-1 rounded-lg bg-stone-100 text-stone-700 text-xs font-semibold">{{ cat }}</span>
-                                  }
-                                </div>
-                              </td>
-                              <td class="py-3 px-4 text-xs text-stone-600 whitespace-nowrap">
-                                {{ item.orgIds.length }} מתוך {{ data.organizations().length }}
-                              </td>
-                              <td class="py-3 px-4 font-extrabold text-stone-900">
-                                ₪{{ item.price }}
-                              </td>
-                              <td class="py-3 px-4 text-left">
-                                <div class="inline-flex items-center gap-1.5">
-                                  <button
-                                    type="button"
-                                    (click)="startEditGift(item)"
-                                    class="px-3 py-1.5 rounded-lg bg-theme-50 hover:bg-theme-100 text-theme-700 text-xs font-bold transition-colors cursor-pointer"
-                                  >
-                                    עריכה
-                                  </button>
-                                  <button
-                                    type="button"
-                                    (click)="deleteGift(item.id)"
-                                    class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition-colors cursor-pointer"
-                                  >
-                                    הסרה
-                                  </button>
-                                </div>
-                              </td>
-                            </tr>
+                    <!-- Dual Picklist -->
+                    <div class="grid grid-cols-[1fr_auto_1fr] gap-4 items-start">
+                      <!-- Unassigned Gifts -->
+                      <div class="bg-white border border-stone-200 rounded-xl p-4">
+                        <h4 class="text-sm font-bold text-stone-700 mb-3">
+                          @if (selectedCategoryForGifts() === 'ALL') {
+                            מתנות ללא קטגוריה ({{ giftsNotInSelectedCategory().length }})
+                          } @else {
+                            מתנות ללא קטגוריה "{{ selectedCategoryForGifts() }}" ({{ giftsNotInSelectedCategory().length }})
                           }
-                        </tbody>
-                      </table>
+                        </h4>
+                        <div class="space-y-1 max-h-96 overflow-y-auto">
+                          @for (gift of giftsNotInSelectedCategory(); track gift.id) {
+                            <div
+                              class="px-3 py-2 rounded-lg bg-stone-50 hover:bg-theme-50 border border-transparent hover:border-theme-200 cursor-pointer transition-all text-sm"
+                              (click)="addGiftToCategory(gift.id, selectedCategoryForGifts())"
+                              [class.opacity-50]="selectedCategoryForGifts() === 'ALL'"
+                              [class.pointer-events-none]="selectedCategoryForGifts() === 'ALL'"
+                            >
+                              <div class="font-medium flex items-center gap-2" dir="ltr">
+                                <span class="text-theme-600">₪{{ gift.price }}</span>
+                                <span class="flex-1 text-right">{{ gift.title }}</span>
+                              </div>
+                              <div class="text-xs text-stone-500">{{ gift.categories.join(' | ') || 'ללא קטגוריות' }}</div>
+                            </div>
+                          }
+                          @if (giftsNotInSelectedCategory().length === 0) {
+                            <div class="text-xs text-stone-400 italic text-center py-8">
+                              @if (categoryAssignmentSearchTerm()) {
+                                לא נמצאו תוצאות
+                              } @else if (selectedCategoryForGifts() === 'ALL') {
+                                כל המתנות משויכות לקטגוריות
+                              } @else {
+                                כל המתנות משויכות לקטגוריה זו
+                              }
+                            </div>
+                          }
+                        </div>
+                      </div>
+
+                      <!-- Arrow Buttons -->
+                      <div class="flex flex-col gap-2 justify-center pt-12">
+                        <button
+                          type="button"
+                          class="p-2 rounded-lg bg-theme-100 hover:bg-theme-200 text-theme-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                          title="הוסף את כל המתנות"
+                          (click)="addAllGiftsToCategory(selectedCategoryForGifts())"
+                          [disabled]="giftsNotInSelectedCategory().length === 0 || selectedCategoryForGifts() === 'ALL'"
+                        >
+                          ←
+                        </button>
+                        <button
+                          type="button"
+                          class="p-2 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                          title="הסר את כל המתנות"
+                          (click)="removeAllGiftsFromCategory(selectedCategoryForGifts())"
+                          [disabled]="giftsForSelectedCategory().length === 0 || selectedCategoryForGifts() === 'ALL'"
+                        >
+                          →
+                        </button>
+                      </div>
+
+                      <!-- Assigned Gifts -->
+                      <div class="bg-white border border-theme-200 rounded-xl p-4">
+                        <h4 class="text-sm font-bold text-stone-700 mb-3">
+                          @if (selectedCategoryForGifts() === 'ALL') {
+                            מתנות משויכות ({{ giftsForSelectedCategory().length }})
+                          } @else {
+                            מתנות עם קטגוריה "{{ selectedCategoryForGifts() }}" ({{ giftsForSelectedCategory().length }})
+                          }
+                        </h4>
+                        <div class="space-y-1 max-h-96 overflow-y-auto">
+                          @for (gift of giftsForSelectedCategory(); track gift.id) {
+                            <div
+                              class="px-3 py-2 rounded-lg bg-theme-50 hover:bg-stone-50 border border-theme-200 hover:border-stone-200 cursor-pointer transition-all text-sm flex items-start justify-between group"
+                              (click)="removeGiftFromCategory(gift.id, selectedCategoryForGifts())"
+                              [class.opacity-50]="selectedCategoryForGifts() === 'ALL'"
+                              [class.pointer-events-none]="selectedCategoryForGifts() === 'ALL'"
+                            >
+                              <div class="flex-1">
+                                <div class="font-medium flex items-center gap-2" dir="ltr">
+                                  <span class="text-theme-600">₪{{ gift.price }}</span>
+                                  <span class="flex-1 text-right">{{ gift.title }}</span>
+                                </div>
+                                <div class="text-xs text-stone-500">{{ gift.categories.join(' | ') }}</div>
+                              </div>
+                              <span class="text-xs text-stone-400 group-hover:text-stone-600 mt-1">✕</span>
+                            </div>
+                          }
+                          @if (giftsForSelectedCategory().length === 0) {
+                            <div class="text-xs text-stone-400 italic text-center py-8">
+                              @if (categoryAssignmentSearchTerm()) {
+                                לא נמצאו תוצאות
+                              } @else {
+                                אין מתנות עם קטגוריה זו
+                              }
+                            </div>
+                          }
+                        </div>
+                      </div>
                     </div>
                   </div>
-                </div>
+                }
+
+                <!-- Sub-tab: Assign to Organizations -->
+                @if (adminSubTab() === 'gifts-to-orgs') {
+                  <div class="space-y-5">
+                    <h3 class="text-lg font-bold text-stone-900">שיוך מתנות לארגונים</h3>
+
+                    <!-- Organization Selector -->
+                    <div class="bg-gradient-to-l from-theme-50 to-accent-50 border border-theme-200/80 rounded-2xl p-4">
+                      <label class="block text-sm font-bold text-stone-700 mb-2">ארגון:</label>
+                      <select
+                        [value]="selectedOrgForGifts()"
+                        (change)="selectedOrgForGifts.set($any($event.target).value)"
+                        class="w-full px-4 py-2.5 rounded-xl border border-stone-200 focus:border-theme-500 focus:ring-1 focus:ring-theme-500 text-sm"
+                      >
+                        <option value="ALL">כל הארגונים</option>
+                        @for (org of data.organizations(); track org.id) {
+                          <option [value]="org.id">{{ org.name }}</option>
+                        }
+                      </select>
+                    </div>
+
+                    <!-- Category Filter & Search -->
+                    <div class="bg-white border border-stone-200 rounded-2xl p-4">
+                      <div class="grid grid-cols-2 gap-4">
+                        <!-- Category Filter -->
+                        <div>
+                          <label class="block text-sm font-bold text-stone-700 mb-2">קטגוריה:</label>
+                          <select
+                            [value]="orgAssignmentCategoryFilter()"
+                            (change)="orgAssignmentCategoryFilter.set($any($event.target).value)"
+                            class="w-full px-4 py-2.5 rounded-xl border border-stone-200 focus:border-theme-500 focus:ring-1 focus:ring-theme-500 text-sm"
+                          >
+                            <option value="ALL">כל הקטגוריות</option>
+                            @for (cat of data.categories(); track cat) {
+                              <option [value]="cat">{{ cat }}</option>
+                            }
+                          </select>
+                        </div>
+
+                        <!-- Search Field -->
+                        <div>
+                          <label class="block text-sm font-bold text-stone-700 mb-2">חיפוש:</label>
+                          <input
+                            type="text"
+                            [value]="orgAssignmentSearchTerm()"
+                            (input)="orgAssignmentSearchTerm.set($any($event.target).value)"
+                            placeholder="חפש מתנה..."
+                            class="w-full px-4 py-2.5 rounded-xl border border-stone-200 focus:border-theme-500 focus:ring-1 focus:ring-theme-500 text-sm"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- Dual Picklist -->
+                    <div class="grid grid-cols-[1fr_auto_1fr] gap-4 items-start">
+                      <!-- Unassigned Gifts -->
+                      <div class="bg-white border border-stone-200 rounded-xl p-4">
+                        <h4 class="text-sm font-bold text-stone-700 mb-3">
+                          @if (selectedOrgForGifts() === 'ALL') {
+                            מתנות ללא ארגון ({{ giftsNotInSelectedOrg().length }})
+                          } @else {
+                            מתנות ללא ארגון "{{ selectedOrgName() }}" ({{ giftsNotInSelectedOrg().length }})
+                          }
+                        </h4>
+                        <div class="space-y-1 max-h-96 overflow-y-auto">
+                          @for (gift of giftsNotInSelectedOrg(); track gift.id) {
+                            <div
+                              class="px-3 py-2 rounded-lg bg-stone-50 hover:bg-theme-50 border border-transparent hover:border-theme-200 cursor-pointer transition-all text-sm"
+                              (click)="addGiftToOrg(gift.id, selectedOrgForGifts())"
+                              [class.opacity-50]="selectedOrgForGifts() === 'ALL'"
+                              [class.pointer-events-none]="selectedOrgForGifts() === 'ALL'"
+                            >
+                              <div class="font-medium flex items-center gap-2" dir="ltr">
+                                <span class="text-theme-600">₪{{ gift.price }}</span>
+                                <span class="flex-1 text-right">{{ gift.title }}</span>
+                              </div>
+                              <div class="text-xs text-stone-500">
+                                {{ gift.categories.join(' | ') || 'ללא קטגוריות' }}
+                              </div>
+                              @if (gift.orgIds.length > 0) {
+                                <div class="text-xs text-blue-600 mt-1">
+                                  🏢 {{ getOrgNamesFromIds(gift.orgIds) }}
+                                </div>
+                              }
+                            </div>
+                          }
+                          @if (giftsNotInSelectedOrg().length === 0) {
+                            <div class="text-xs text-stone-400 italic text-center py-8">
+                              @if (orgAssignmentSearchTerm() || orgAssignmentCategoryFilter() !== 'ALL') {
+                                לא נמצאו תוצאות
+                              } @else if (selectedOrgForGifts() === 'ALL') {
+                                כל המתנות משויכות לארגונים
+                              } @else {
+                                כל המתנות משויכות לארגון זה
+                              }
+                            </div>
+                          }
+                        </div>
+                      </div>
+
+                      <!-- Arrow Buttons -->
+                      <div class="flex flex-col gap-2 justify-center pt-12">
+                        <button
+                          type="button"
+                          class="p-2 rounded-lg bg-theme-100 hover:bg-theme-200 text-theme-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                          title="הוסף את כל המתנות"
+                          (click)="addAllGiftsToOrg(selectedOrgForGifts())"
+                          [disabled]="giftsNotInSelectedOrg().length === 0 || selectedOrgForGifts() === 'ALL'"
+                        >
+                          ←
+                        </button>
+                        <button
+                          type="button"
+                          class="p-2 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                          title="הסר את כל המתנות"
+                          (click)="removeAllGiftsFromOrg(selectedOrgForGifts())"
+                          [disabled]="giftsForSelectedOrg().length === 0 || selectedOrgForGifts() === 'ALL'"
+                        >
+                          →
+                        </button>
+                      </div>
+
+                      <!-- Assigned Gifts -->
+                      <div class="bg-white border border-theme-200 rounded-xl p-4">
+                        <h4 class="text-sm font-bold text-stone-700 mb-3">
+                          @if (selectedOrgForGifts() === 'ALL') {
+                            מתנות משויכות ({{ giftsForSelectedOrg().length }})
+                          } @else {
+                            מתנות עם ארגון "{{ selectedOrgName() }}" ({{ giftsForSelectedOrg().length }})
+                          }
+                        </h4>
+                        <div class="space-y-1 max-h-96 overflow-y-auto">
+                          @for (gift of giftsForSelectedOrg(); track gift.id) {
+                            <div
+                              class="px-3 py-2 rounded-lg bg-theme-50 hover:bg-stone-50 border border-theme-200 hover:border-stone-200 cursor-pointer transition-all text-sm flex items-start justify-between group"
+                              (click)="removeGiftFromOrg(gift.id, selectedOrgForGifts())"
+                              [class.opacity-50]="selectedOrgForGifts() === 'ALL'"
+                              [class.pointer-events-none]="selectedOrgForGifts() === 'ALL'"
+                            >
+                              <div class="flex-1">
+                                <div class="font-medium flex items-center gap-2" dir="ltr">
+                                  <span class="text-theme-600">₪{{ gift.price }}</span>
+                                  <span class="flex-1 text-right">{{ gift.title }}</span>
+                                </div>
+                                <div class="text-xs text-stone-500">
+                                  {{ gift.categories.join(' | ') }}
+                                </div>
+                                <div class="text-xs text-blue-600 mt-1">
+                                  🏢 {{ getOrgNamesFromIds(gift.orgIds) }}
+                                </div>
+                              </div>
+                              <span class="text-xs text-stone-400 group-hover:text-stone-600 mt-1">✕</span>
+                            </div>
+                          }
+                          @if (giftsForSelectedOrg().length === 0) {
+                            <div class="text-xs text-stone-400 italic text-center py-8">
+                              @if (orgAssignmentSearchTerm() || orgAssignmentCategoryFilter() !== 'ALL') {
+                                לא נמצאו תוצאות
+                              } @else {
+                                אין מתנות עם ארגון זה
+                              }
+                            </div>
+                          }
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                }
+
               }
+
+              <!-- OLD TABS - Hidden but kept for reference -->
+
+
+
             </div>
           </div>
         </div>
@@ -1529,9 +1754,9 @@ type AdminTab = 'single' | 'bulk' | 'manage' | 'orgs' | 'users';
   `
 })
 export class App {
-  readonly categories = ['הכל', ...CATEGORIES] as const;
-  readonly giftCategories = CATEGORIES;
-  readonly advisorCategories = CATEGORIES;
+  readonly categories = computed(() => ['הכל', ...this.data.categories()]);
+  readonly giftCategories = computed(() => this.data.categories());
+  readonly advisorCategories = computed(() => this.data.categories());
   readonly themePresets = THEME_PRESETS;
 
   readonly data = inject(DataService);
@@ -1565,6 +1790,9 @@ export class App {
 
   readonly isAdmin = this.data.isManager;
   readonly canManageUsers = this.data.canManageUsers;
+  readonly canManageGifts = this.data.canManageGifts;
+  readonly isSuperOrgManager = this.data.isSuperOrgManager;
+  readonly canManageOrganizations = this.data.canManageOrganizations;
 
   readonly collectionLabel = computed(() => {
     const organization = this.data.organization();
@@ -1573,10 +1801,158 @@ export class App {
 
   // Admin Panel State Signals
   isAdminPanelOpen = signal<boolean>(false);
-  adminTab = signal<AdminTab>('single');
+  adminTab = signal<AdminTab>('orgs');
+  adminSubTab = signal<AdminSubTab>('orgs-list');
   editingGiftId = signal<string | null>(null);
   isDraggingFile = signal<boolean>(false);
   bulkImportStatus = signal<string>('');
+
+  // Selected organization for filtering
+  selectedOrgForFilter = signal<string>('');
+
+  // Category Form Signals
+  newCategoryName = signal<string>('');
+  editingCategoryIndex = signal<number | null>(null);
+  editingCategoryName = signal<string>('');
+
+  // Gift dialog state
+  isGiftDialogOpen = signal<boolean>(false);
+  editingGift = signal<Gift | null>(null);
+  isGiftFormOpen = signal<boolean>(false);
+
+  // Category assignment state (category-centric)
+  selectedCategoryForGifts = signal<string>('ALL'); // Default to ALL
+  categoryAssignmentSearchTerm = signal<string>('');
+
+  readonly giftsForSelectedCategory = computed(() => {
+    const category = this.selectedCategoryForGifts();
+    const searchTerm = this.categoryAssignmentSearchTerm().toLowerCase().trim();
+
+    let gifts: Gift[];
+
+    if (category === 'ALL') {
+      // Show all gifts that have at least one category
+      gifts = this.data.gifts().filter(g => g.categories.length > 0);
+    } else {
+      gifts = this.data.gifts().filter(g => g.categories.includes(category));
+    }
+
+    // Apply search filter
+    if (searchTerm) {
+      gifts = gifts.filter(g =>
+        g.title.toLowerCase().includes(searchTerm) ||
+        g.shortDescription.toLowerCase().includes(searchTerm)
+      );
+    }
+
+    return gifts;
+  });
+
+  readonly giftsNotInSelectedCategory = computed(() => {
+    const category = this.selectedCategoryForGifts();
+    const searchTerm = this.categoryAssignmentSearchTerm().toLowerCase().trim();
+
+    let gifts: Gift[];
+
+    if (category === 'ALL') {
+      // Show gifts with no categories at all
+      gifts = this.data.gifts().filter(g => g.categories.length === 0);
+    } else {
+      gifts = this.data.gifts().filter(g => !g.categories.includes(category));
+    }
+
+    // Apply search filter
+    if (searchTerm) {
+      gifts = gifts.filter(g =>
+        g.title.toLowerCase().includes(searchTerm) ||
+        g.shortDescription.toLowerCase().includes(searchTerm)
+      );
+    }
+
+    return gifts;
+  });
+
+  // Organization assignment state (organization-centric)
+  selectedOrgForGifts = signal<string>('ALL'); // 'ALL' or organization ID
+  orgAssignmentCategoryFilter = signal<string>('ALL');
+  orgAssignmentSearchTerm = signal<string>('');
+
+  readonly giftsForSelectedOrg = computed(() => {
+    const orgId = this.selectedOrgForGifts();
+    const categoryFilter = this.orgAssignmentCategoryFilter();
+    const searchTerm = this.orgAssignmentSearchTerm().toLowerCase().trim();
+
+    let gifts: Gift[];
+
+    if (orgId === 'ALL') {
+      // Show all gifts that are assigned to at least one organization
+      gifts = this.data.gifts().filter(g => g.orgIds.length > 0);
+    } else {
+      gifts = this.data.gifts().filter(g => g.orgIds.includes(orgId));
+    }
+
+    // Apply category filter
+    if (categoryFilter !== 'ALL') {
+      gifts = gifts.filter(g => g.categories.includes(categoryFilter));
+    }
+
+    // Apply search filter
+    if (searchTerm) {
+      gifts = gifts.filter(g =>
+        g.title.toLowerCase().includes(searchTerm) ||
+        g.shortDescription.toLowerCase().includes(searchTerm)
+      );
+    }
+
+    return gifts;
+  });
+
+  readonly giftsNotInSelectedOrg = computed(() => {
+    const orgId = this.selectedOrgForGifts();
+    const categoryFilter = this.orgAssignmentCategoryFilter();
+    const searchTerm = this.orgAssignmentSearchTerm().toLowerCase().trim();
+
+    let gifts: Gift[];
+
+    if (orgId === 'ALL') {
+      // Show gifts with no organizations at all
+      gifts = this.data.gifts().filter(g => g.orgIds.length === 0);
+    } else {
+      gifts = this.data.gifts().filter(g => !g.orgIds.includes(orgId));
+    }
+
+    // Apply category filter
+    if (categoryFilter !== 'ALL') {
+      gifts = gifts.filter(g => g.categories.includes(categoryFilter));
+    }
+
+    // Apply search filter
+    if (searchTerm) {
+      gifts = gifts.filter(g =>
+        g.title.toLowerCase().includes(searchTerm) ||
+        g.shortDescription.toLowerCase().includes(searchTerm)
+      );
+    }
+
+    return gifts;
+  });
+
+  // Helper computed signal for selected organization name
+  readonly selectedOrgName = computed(() => {
+    const orgId = this.selectedOrgForGifts();
+    if (orgId === 'ALL') return '';
+    const org = this.data.organizations().find(o => o.id === orgId);
+    return org?.name || '';
+  });
+
+  // Helper method to get organization names from IDs
+  getOrgNamesFromIds(orgIds: string[]): string {
+    if (!orgIds || orgIds.length === 0) return '';
+    const names = orgIds
+      .map(id => this.data.organizations().find(o => o.id === id)?.name)
+      .filter(name => name !== undefined);
+    return names.join(' | ');
+  }
 
   // Theme Management
   theme = signal<'green' | 'red'>(
@@ -1600,7 +1976,7 @@ export class App {
   // Single Gift Form Signals
   formTitle = signal<string>('');
   formPrice = signal<number>(290);
-  formCategories = signal<Category[]>(['טכנולוגיה']);
+  formCategories = signal<Category[]>(['תווי קנייה']);
   formOrgIds = signal<string[]>([]);
   formOccasion = signal<string>('יום הולדת / אירוע מיוחד');
   formBadge = signal<string>('');
@@ -1645,13 +2021,13 @@ export class App {
 
     const list = this.gifts().filter(gift => {
       const matchesCategory = categories.length === 0 || gift.categories.some(c => categories.includes(c));
-      
+
       let matchesBudget = true;
       if (budget === 'under250') matchesBudget = gift.price <= 250;
       else if (budget === '250to500') matchesBudget = gift.price > 250 && gift.price <= 500;
       else if (budget === 'over500') matchesBudget = gift.price > 500;
 
-      const matchesQuery = !query || 
+      const matchesQuery = !query ||
         gift.title.toLowerCase().includes(query) ||
         gift.shortDescription.toLowerCase().includes(query) ||
         gift.categories.some(c => c.toLowerCase().includes(query)) ||
@@ -1661,16 +2037,32 @@ export class App {
       return matchesCategory && matchesBudget && matchesQuery;
     });
 
+    // Priority vouchers in specific order
+    const priorityVouchers = ['תו הזהב', 'בי פארם', 'יש חסד'];
+    const featured: Gift[] = [];
+    const remaining: Gift[] = [];
+
+    list.forEach(gift => {
+      const priorityIndex = priorityVouchers.findIndex(name => gift.title.includes(name));
+      if (priorityIndex !== -1) {
+        featured[priorityIndex] = gift;
+      } else {
+        remaining.push(gift);
+      }
+    });
+
+    // Apply sorting to remaining gifts only
+    let sortedRemaining = remaining;
     if (sort === 'priceAsc') {
-      return [...list].sort((a, b) => a.price - b.price);
+      sortedRemaining = [...remaining].sort((a, b) => a.price - b.price);
+    } else if (sort === 'priceDesc') {
+      sortedRemaining = [...remaining].sort((a, b) => b.price - a.price);
+    } else if (sort === 'rating') {
+      sortedRemaining = [...remaining].sort((a, b) => b.rating - a.rating);
     }
-    if (sort === 'priceDesc') {
-      return [...list].sort((a, b) => b.price - a.price);
-    }
-    if (sort === 'rating') {
-      return [...list].sort((a, b) => b.rating - a.rating);
-    }
-    return list;
+
+    // Return featured vouchers first, then sorted remaining
+    return [...featured.filter(Boolean), ...sortedRemaining];
   });
 
   // Computed Related Gifts for Detail View
@@ -1851,13 +2243,6 @@ export class App {
     return this.data.organizations().map(org => org.id);
   }
 
-  // An untouched "new gift" form defaults to all current organizations (the list may have changed since it was reset)
-  private preselectOrganizationsForNewGift(): void {
-    if (!this.editingGiftId() && !this.formTitle().trim()) {
-      this.formOrgIds.set(this.allOrganizationIds());
-    }
-  }
-
   // Runs a catalog change against the server and tells the manager whether it was saved
   private async persist(action: () => Promise<void>, successMessage: string): Promise<boolean> {
     try {
@@ -1873,10 +2258,26 @@ export class App {
   // =========================================================================
   // ADMIN PANEL & DATA LOADING ACTIONS
   // =========================================================================
-  openAdminPanel(tab: AdminTab = 'single'): void {
+  openAdminPanel(tab: AdminTab = 'gifts'): void {
     if (!this.canManageUsers()) return;
-    if (this.isAdmin()) this.preselectOrganizationsForNewGift();
-    this.adminTab.set(this.isAdmin() ? tab : 'users');
+
+    // Determine which tab to open based on permissions
+    let targetTab = tab;
+    if (!this.canManageOrganizations() && tab === 'orgs') {
+      targetTab = 'users'; // regular org-managers can't access orgs tab
+    }
+    if (!this.canManageGifts() && tab === 'gifts') {
+      targetTab = 'users'; // users without gift permissions default to users tab
+    }
+
+    // Set default sub-tabs
+    if (targetTab === 'orgs') {
+      this.adminSubTab.set('orgs-list');
+    } else if (targetTab === 'gifts') {
+      this.adminSubTab.set('gifts-manage');
+    }
+
+    this.adminTab.set(targetTab);
     this.bulkImportStatus.set('');
     this.isAdminPanelOpen.set(true);
   }
@@ -1886,20 +2287,32 @@ export class App {
   }
 
   setAdminTab(tab: AdminTab): void {
-    if (!this.isAdmin() && tab !== 'users') return;
+    // Check permissions for the requested tab
+    if (tab === 'orgs' && !this.canManageOrganizations()) return; // System managers and super org-managers can access orgs
+    if (tab === 'gifts' && !this.canManageGifts()) return; // Need gift permissions
+    if (tab === 'users' && !this.canManageUsers()) return; // Need user permissions
+
     this.adminTab.set(tab);
-    if (tab !== 'single') {
-      this.editingGiftId.set(null);
-    } else {
-      this.preselectOrganizationsForNewGift();
+
+    // Set default sub-tabs
+    if (tab === 'orgs') {
+      this.adminSubTab.set('orgs-list');
+    } else if (tab === 'gifts') {
+      this.adminSubTab.set('gifts-manage');
     }
+
+    this.editingGiftId.set(null);
   }
 
-  resetGiftForm(): void {
+  setAdminSubTab(subTab: AdminSubTab): void {
+    this.adminSubTab.set(subTab);
+  }
+
+  openNewGiftForm(): void {
     this.editingGiftId.set(null);
     this.formTitle.set('');
     this.formPrice.set(290);
-    this.formCategories.set(['טכנולוגיה']);
+    this.formCategories.set(['תווי קנייה']);
     // A new gift is visible to every organization unless the manager unticks some
     this.formOrgIds.set(this.allOrganizationIds());
     this.formOccasion.set('יום הולדת / אירוע מיוחד');
@@ -1912,6 +2325,16 @@ export class App {
     this.formThemeId.set('indigo-tech');
     this.formImageUrl.set('');
     this.imageUploadError.set('');
+    this.isGiftFormOpen.set(true);
+  }
+
+  closeGiftForm(): void {
+    this.isGiftFormOpen.set(false);
+    this.editingGiftId.set(null);
+  }
+
+  resetGiftForm(): void {
+    this.closeGiftForm();
   }
 
   async onGiftImageSelected(event: Event): Promise<void> {
@@ -1936,7 +2359,7 @@ export class App {
 
   startEditGift(gift: Gift, event?: Event): void {
     if (event) event.stopPropagation();
-    if (!this.isAdmin()) return;
+    if (!this.canManageGifts()) return;
 
     this.editingGiftId.set(gift.id);
     this.formTitle.set(gift.title);
@@ -1956,8 +2379,10 @@ export class App {
     this.formImageUrl.set(gift.imageUrl ?? '');
     this.imageUploadError.set('');
 
-    this.adminTab.set('single');
+    this.adminTab.set('gifts');
+    this.adminSubTab.set('gifts-manage');
     this.isAdminPanelOpen.set(true);
+    this.isGiftFormOpen.set(true);
   }
 
   toggleFormCategory(category: Category): void {
@@ -2036,8 +2461,7 @@ export class App {
     if (this.selectedGift()?.id === gift.id) {
       this.selectedGift.set(gift);
     }
-    this.resetGiftForm();
-    this.closeAdminPanel();
+    this.closeGiftForm();
   }
 
   async deleteGift(id: string): Promise<void> {
@@ -2053,6 +2477,223 @@ export class App {
     if (await this.persist(() => this.data.replaceCatalog(defaults), 'הקטלוג אופס לברירת המחדל בהצלחה')) {
       this.selectedGift.set(null);
     }
+  }
+
+  // =========================================================================
+  // CATEGORY MANAGEMENT
+  // =========================================================================
+  async addNewCategory(event: Event): Promise<void> {
+    event.preventDefault();
+    const name = this.newCategoryName().trim();
+    if (!name) return;
+
+    if (await this.persist(() => this.data.addCategory(name), `הקטגוריה "${name}" נוספה בהצלחה!`)) {
+      this.newCategoryName.set('');
+    }
+  }
+
+  startEditCategory(index: number, category: string): void {
+    this.editingCategoryIndex.set(index);
+    this.editingCategoryName.set(category);
+  }
+
+  cancelEditCategory(): void {
+    this.editingCategoryIndex.set(null);
+    this.editingCategoryName.set('');
+  }
+
+  async saveEditedCategory(event: Event): Promise<void> {
+    event.preventDefault();
+    const index = this.editingCategoryIndex();
+    if (index === null) return;
+
+    const oldName = this.data.categories()[index];
+    const newName = this.editingCategoryName().trim();
+    if (!newName || oldName === newName) {
+      this.cancelEditCategory();
+      return;
+    }
+
+    if (await this.persist(() => this.data.updateCategory(oldName, newName), `הקטגוריה עודכנה ל"${newName}"!`)) {
+      this.cancelEditCategory();
+    }
+  }
+
+  async deleteExistingCategory(category: string): Promise<void> {
+    if (!confirm(`האם אתם בטוחים שברצונכם למחוק את הקטגוריה "${category}"?`)) return;
+    await this.persist(() => this.data.deleteCategory(category), `הקטגוריה "${category}" נמחקה בהצלחה!`);
+  }
+
+  async moveCategoryUp(index: number): Promise<void> {
+    if (index === 0) return;
+    const categories = [...this.data.categories()];
+    [categories[index - 1], categories[index]] = [categories[index], categories[index - 1]];
+    await this.persist(() => this.data.reorderCategories(categories), 'סדר הקטגוריות עודכן!');
+  }
+
+  async moveCategoryDown(index: number): Promise<void> {
+    const categories = [...this.data.categories()];
+    if (index === categories.length - 1) return;
+    [categories[index], categories[index + 1]] = [categories[index + 1], categories[index]];
+    await this.persist(() => this.data.reorderCategories(categories), 'סדר הקטגוריות עודכן!');
+  }
+
+  // =========================================================================
+  // GIFT MANAGEMENT (NEW UI)
+  // =========================================================================
+  // Legacy method - kept for compatibility but not used anymore
+  openGiftDialog(gift: Gift | null): void {
+    if (gift) {
+      this.startEditGift(gift);
+    } else {
+      this.resetGiftForm();
+    }
+  }
+
+  async toggleGiftSuspension(gift: Gift): Promise<void> {
+    const newState = !gift.suspended;
+    const message = newState ? `המתנה "${gift.title}" הושעתה` : `המתנה "${gift.title}" הופעלה מחדש`;
+    await this.persist(() => this.data.suspendGift(gift.id, newState), message);
+  }
+
+  async confirmDeleteGift(gift: Gift): Promise<void> {
+    if (!confirm(`האם אתם בטוחים שברצונכם למחוק את המתנה "${gift.title}"?`)) return;
+    await this.deleteGift(gift.id);
+  }
+
+  // Category Assignment Methods (Category-Centric)
+  async addGiftToCategory(giftId: string, category: string): Promise<void> {
+    const gift = this.data.gifts().find(g => g.id === giftId);
+    if (!gift) return;
+
+    const updatedCategories = [...gift.categories, category];
+    await this.persist(
+      () => this.data.updateGift(giftId, { categories: updatedCategories }),
+      `המתנה "${gift.title}" נוספה לקטגוריה "${category}"`
+    );
+  }
+
+  async removeGiftFromCategory(giftId: string, category: string): Promise<void> {
+    const gift = this.data.gifts().find(g => g.id === giftId);
+    if (!gift) return;
+
+    const updatedCategories = gift.categories.filter(c => c !== category);
+    await this.persist(
+      () => this.data.updateGift(giftId, { categories: updatedCategories }),
+      `המתנה "${gift.title}" הוסרה מהקטגוריה "${category}"`
+    );
+  }
+
+  async addAllGiftsToCategory(category: string): Promise<void> {
+    const giftsNotInCategory = this.giftsNotInSelectedCategory();
+    if (giftsNotInCategory.length === 0) return;
+
+    const promises = giftsNotInCategory.map(gift => {
+      const updatedCategories = [...gift.categories, category];
+      return this.data.updateGift(gift.id, { categories: updatedCategories });
+    });
+
+    try {
+      await Promise.all(promises);
+      this.showToast(`כל המתנות (${giftsNotInCategory.length}) נוספו לקטגוריה "${category}"`);
+    } catch (error) {
+      console.error('Error adding all gifts to category:', error);
+      this.showToast('שגיאה בהוספת המתנות לקטגוריה');
+    }
+  }
+
+  async removeAllGiftsFromCategory(category: string): Promise<void> {
+    const giftsInCategory = this.giftsForSelectedCategory();
+    if (giftsInCategory.length === 0) return;
+
+    const promises = giftsInCategory.map(gift => {
+      const updatedCategories = gift.categories.filter(c => c !== category);
+      return this.data.updateGift(gift.id, { categories: updatedCategories });
+    });
+
+    try {
+      await Promise.all(promises);
+      this.showToast(`כל המתנות (${giftsInCategory.length}) הוסרו מהקטגוריה "${category}"`);
+    } catch (error) {
+      console.error('Error removing all gifts from category:', error);
+      this.showToast('שגיאה בהסרת המתנות מהקטגוריה');
+    }
+  }
+
+  // Organization Assignment Methods (Organization-Centric)
+  async addGiftToOrg(giftId: string, orgId: string): Promise<void> {
+    if (orgId === 'ALL') return; // Can't add to "all"
+
+    const gift = this.data.gifts().find(g => g.id === giftId);
+    if (!gift) return;
+
+    const updatedOrgIds = [...gift.orgIds, orgId];
+    const orgName = this.data.organizations().find(o => o.id === orgId)?.name || '';
+    await this.persist(
+      () => this.data.updateGift(giftId, { orgIds: updatedOrgIds }),
+      `המתנה "${gift.title}" נוספה לארגון "${orgName}"`
+    );
+  }
+
+  async removeGiftFromOrg(giftId: string, orgId: string): Promise<void> {
+    if (orgId === 'ALL') return; // Can't remove from "all"
+
+    const gift = this.data.gifts().find(g => g.id === giftId);
+    if (!gift) return;
+
+    const updatedOrgIds = gift.orgIds.filter(id => id !== orgId);
+    const orgName = this.data.organizations().find(o => o.id === orgId)?.name || '';
+    await this.persist(
+      () => this.data.updateGift(giftId, { orgIds: updatedOrgIds }),
+      `המתנה "${gift.title}" הוסרה מהארגון "${orgName}"`
+    );
+  }
+
+  async addAllGiftsToOrg(orgId: string): Promise<void> {
+    if (orgId === 'ALL') return;
+
+    const giftsNotInOrg = this.giftsNotInSelectedOrg();
+    if (giftsNotInOrg.length === 0) return;
+
+    const orgName = this.data.organizations().find(o => o.id === orgId)?.name || '';
+    const promises = giftsNotInOrg.map(gift => {
+      const updatedOrgIds = [...gift.orgIds, orgId];
+      return this.data.updateGift(gift.id, { orgIds: updatedOrgIds });
+    });
+
+    try {
+      await Promise.all(promises);
+      this.showToast(`כל המתנות (${giftsNotInOrg.length}) נוספו לארגון "${orgName}"`);
+    } catch (error) {
+      console.error('Error adding all gifts to org:', error);
+      this.showToast('שגיאה בהוספת המתנות לארגון');
+    }
+  }
+
+  async removeAllGiftsFromOrg(orgId: string): Promise<void> {
+    if (orgId === 'ALL') return;
+
+    const giftsInOrg = this.giftsForSelectedOrg();
+    if (giftsInOrg.length === 0) return;
+
+    const orgName = this.data.organizations().find(o => o.id === orgId)?.name || '';
+    const promises = giftsInOrg.map(gift => {
+      const updatedOrgIds = gift.orgIds.filter(id => id !== orgId);
+      return this.data.updateGift(gift.id, { orgIds: updatedOrgIds });
+    });
+
+    try {
+      await Promise.all(promises);
+      this.showToast(`כל המתנות (${giftsInOrg.length}) הוסרו מהארגון "${orgName}"`);
+    } catch (error) {
+      console.error('Error removing all gifts from org:', error);
+      this.showToast('שגיאה בהסרת המתנות מהארגון');
+    }
+  }
+
+  // Helper method to get organization by ID
+  getOrganizationById(id: string) {
+    return this.data.organizations().find(o => o.id === id);
   }
 
   // =========================================================================

@@ -119,8 +119,20 @@ export class DataService {
   readonly organizations = signal<Organization[]>([]);
   readonly users = signal<AppUser[]>([]);
   readonly removedUsers = signal<AppUser[]>([]);
+  readonly categories = signal<string[]>([]);
   readonly isManager = computed(() => this.profile()?.role === 'manager');
   readonly canManageUsers = computed(() => this.isManager() || this.profile()?.role === 'org-manager');
+  readonly canManageGifts = computed(() => this.isManager() || this.profile()?.role === 'org-manager');
+
+  // Super org-manager (Shufersal) has elevated permissions like system manager but as org-manager
+  readonly isSuperOrgManager = computed(() => {
+    const profile = this.profile();
+    const org = this.organization();
+    return profile?.role === 'org-manager' && org?.name === 'שופרסל';
+  });
+
+  readonly canManageOrganizations = computed(() => this.isManager() || this.isSuperOrgManager());
+  readonly canManageAllUsers = computed(() => this.isManager() || this.isSuperOrgManager());
 
   constructor() {
     if (useEmulators) {
@@ -213,17 +225,20 @@ export class DataService {
       const profile = normalizeUser(user.uid, profileDoc.data());
 
       if (profile.role === 'manager') {
-        const [gifts, organizations, users, removedUsers] = await Promise.all([
+        const [gifts, organizations, users, removedUsers, categoriesDoc] = await Promise.all([
           getDocs(collection(this.db, 'gifts')),
           getDocs(collection(this.db, 'organizations')),
           getDocs(collection(this.db, 'users')),
-          getDocs(collection(this.db, 'removedUsers'))
+          getDocs(collection(this.db, 'removedUsers')),
+          getDoc(doc(this.db, 'config', 'categories'))
         ]);
         if (!isCurrent()) return;
         this.gifts.set(sortGifts(gifts.docs.map(d => normalizeGift({ ...d.data(), id: d.id }))));
         this.organizations.set(sortByName(organizations.docs.map(d => normalizeOrganization(d.id, d.data())), o => o.name));
         this.users.set(sortByName(users.docs.map(d => normalizeUser(d.id, d.data())), u => u.displayName || u.email));
         this.removedUsers.set(removedUsers.docs.map(d => normalizeUser(d.id, d.data())));
+        const categoriesData = categoriesDoc.exists() ? categoriesDoc.data() : null;
+        this.categories.set(Array.isArray(categoriesData?.['categories']) ? categoriesData['categories'] : ['תווי קנייה', 'טכנולוגיה', 'קולינריה', 'חוויות', 'לבית ולמשרד', 'לייף סטייל']);
       } else {
         if (!profile.orgId) {
           this.status.set('unassigned');
@@ -238,17 +253,42 @@ export class DataService {
           this.status.set('unassigned');
           return;
         }
-        this.organization.set(normalizeOrganization(organization.id, organization.data()));
+        const orgData = normalizeOrganization(organization.id, organization.data());
+        this.organization.set(orgData);
         this.gifts.set(sortGifts(gifts.docs.map(d => normalizeGift({ ...d.data(), id: d.id }))));
+
         if (profile.role === 'org-manager') {
-          const [users, removedUsers] = await Promise.all([
-            getDocs(query(collection(this.db, 'users'), where('orgId', '==', profile.orgId))),
-            getDocs(query(collection(this.db, 'removedUsers'), where('orgId', '==', profile.orgId)))
-          ]);
-          if (!isCurrent()) return;
-          this.organizations.set([normalizeOrganization(organization.id, organization.data())]);
-          this.users.set(sortByName(users.docs.map(d => normalizeUser(d.id, d.data())), u => u.displayName || u.email));
-          this.removedUsers.set(removedUsers.docs.map(d => normalizeUser(d.id, d.data())));
+          // Check if this is the super org-manager (Shufersal)
+          const isSuperOrgManager = orgData.name === 'שופרסל';
+
+          if (isSuperOrgManager) {
+            // Super org-manager gets access to all organizations and users
+            const [organizations, users, removedUsers, categoriesDoc] = await Promise.all([
+              getDocs(collection(this.db, 'organizations')),
+              getDocs(collection(this.db, 'users')),
+              getDocs(collection(this.db, 'removedUsers')),
+              getDoc(doc(this.db, 'config', 'categories'))
+            ]);
+            if (!isCurrent()) return;
+            this.organizations.set(sortByName(organizations.docs.map(d => normalizeOrganization(d.id, d.data())), o => o.name));
+            this.users.set(sortByName(users.docs.map(d => normalizeUser(d.id, d.data())), u => u.displayName || u.email));
+            this.removedUsers.set(removedUsers.docs.map(d => normalizeUser(d.id, d.data())));
+            const categoriesData = categoriesDoc.exists() ? categoriesDoc.data() : null;
+            this.categories.set(Array.isArray(categoriesData?.['categories']) ? categoriesData['categories'] : ['תווי קנייה', 'טכנולוגיה', 'קולינריה', 'חוויות', 'לבית ולמשרד', 'לייף סטייל']);
+          } else {
+            // Regular org-manager only gets their own organization's users
+            const [users, removedUsers, categoriesDoc] = await Promise.all([
+              getDocs(query(collection(this.db, 'users'), where('orgId', '==', profile.orgId))),
+              getDocs(query(collection(this.db, 'removedUsers'), where('orgId', '==', profile.orgId))),
+              getDoc(doc(this.db, 'config', 'categories'))
+            ]);
+            if (!isCurrent()) return;
+            this.organizations.set([orgData]);
+            this.users.set(sortByName(users.docs.map(d => normalizeUser(d.id, d.data())), u => u.displayName || u.email));
+            this.removedUsers.set(removedUsers.docs.map(d => normalizeUser(d.id, d.data())));
+            const categoriesData = categoriesDoc.exists() ? categoriesDoc.data() : null;
+            this.categories.set(Array.isArray(categoriesData?.['categories']) ? categoriesData['categories'] : ['תווי קנייה', 'טכנולוגיה', 'קולינריה', 'חוויות', 'לבית ולמשרד', 'לייף סטייל']);
+          }
         }
       }
 
@@ -268,6 +308,15 @@ export class DataService {
     this.gifts.update(list => sortGifts([gift, ...list.filter(g => g.id !== gift.id)]));
   }
 
+  async updateGift(id: string, updates: Partial<Gift>): Promise<void> {
+    const existing = this.gifts().find(g => g.id === id);
+    if (!existing) throw new Error(`Gift ${id} not found`);
+
+    const updated = { ...existing, ...updates };
+    await setDoc(doc(this.db, 'gifts', id), { ...updated });
+    this.gifts.update(list => sortGifts([updated, ...list.filter(g => g.id !== id)]));
+  }
+
   async addGifts(gifts: Gift[]): Promise<void> {
     await this.writeGifts(gifts);
     const ids = new Set(gifts.map(g => g.id));
@@ -277,6 +326,20 @@ export class DataService {
   async deleteGift(id: string): Promise<void> {
     await deleteDoc(doc(this.db, 'gifts', id));
     this.gifts.update(list => list.filter(g => g.id !== id));
+  }
+
+  async suspendGift(id: string, suspended: boolean): Promise<void> {
+    await updateDoc(doc(this.db, 'gifts', id), { suspended });
+    this.gifts.update(list => list.map(g => g.id === id ? { ...g, suspended } : g));
+  }
+
+  async updateGiftOrder(gifts: Gift[]): Promise<void> {
+    const batch = writeBatch(this.db);
+    gifts.forEach((gift, index) => {
+      batch.update(doc(this.db, 'gifts', gift.id), { order: index });
+    });
+    await batch.commit();
+    this.gifts.set(gifts.map((g, i) => ({ ...g, order: i })));
   }
 
   async replaceCatalog(gifts: Gift[]): Promise<void> {
@@ -297,6 +360,36 @@ export class DataService {
       chunk.forEach(g => batch.set(doc(this.db, 'gifts', g.id), { ...g }));
       await batch.commit();
     }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Categories (manager and org-manager)
+  // ---------------------------------------------------------------------------
+  async addCategory(category: string): Promise<void> {
+    const trimmed = category.trim();
+    if (!trimmed || this.categories().includes(trimmed)) return;
+    const updated = [...this.categories(), trimmed];
+    await setDoc(doc(this.db, 'config', 'categories'), { categories: updated });
+    this.categories.set(updated);
+  }
+
+  async updateCategory(oldName: string, newName: string): Promise<void> {
+    const trimmed = newName.trim();
+    if (!trimmed || oldName === trimmed) return;
+    const updated = this.categories().map(c => c === oldName ? trimmed : c);
+    await setDoc(doc(this.db, 'config', 'categories'), { categories: updated });
+    this.categories.set(updated);
+  }
+
+  async deleteCategory(category: string): Promise<void> {
+    const updated = this.categories().filter(c => c !== category);
+    await setDoc(doc(this.db, 'config', 'categories'), { categories: updated });
+    this.categories.set(updated);
+  }
+
+  async reorderCategories(categories: string[]): Promise<void> {
+    await setDoc(doc(this.db, 'config', 'categories'), { categories });
+    this.categories.set(categories);
   }
 
   // ---------------------------------------------------------------------------

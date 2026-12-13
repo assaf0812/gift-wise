@@ -1,5 +1,5 @@
-export const CATEGORIES = ['טכנולוגיה', 'קולינריה', 'חוויות', 'לבית ולמשרד', 'לייף סטייל'] as const;
-export type Category = (typeof CATEGORIES)[number];
+export const CATEGORIES = ['תווי קנייה', 'טכנולוגיה', 'קולינריה', 'חוויות', 'לבית ולמשרד', 'לייף סטייל'] as const;
+export type Category = string;
 
 export interface Gift {
   id: string;
@@ -22,6 +22,10 @@ export interface Gift {
   /** Organizations whose users can see this gift. */
   orgIds: string[];
   createdAt: number;
+  /** If true, gift is hidden from users (soft delete/unassigned) */
+  suspended?: boolean;
+  /** Global ordering number for display */
+  order?: number;
 }
 
 export interface Organization {
@@ -53,8 +57,8 @@ const num = (value: unknown, fallback: number): number =>
 
 export function parseCategories(value: unknown): Category[] {
   const names = Array.isArray(value) ? list(value) : text(value).split(/[|;]/);
-  const known = names.map(name => name.trim()).filter((name): name is Category => (CATEGORIES as readonly string[]).includes(name));
-  return [...new Set(known)];
+  const trimmed = names.map(name => name.trim()).filter(name => name.length > 0);
+  return [...new Set(trimmed)];
 }
 
 /** Builds a complete Gift from stored or imported data, including the legacy single `category` field. */
@@ -80,7 +84,9 @@ export function normalizeGift(input: object): Gift {
     badge: text(raw['badge']) || undefined,
     imageUrl: text(raw['imageUrl']) || undefined,
     orgIds: list(raw['orgIds']),
-    createdAt: num(raw['createdAt'], 0)
+    createdAt: num(raw['createdAt'], 0),
+    suspended: raw['suspended'] === true,
+    order: typeof raw['order'] === 'number' ? raw['order'] : undefined
   };
 }
 
